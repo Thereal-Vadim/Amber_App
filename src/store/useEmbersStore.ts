@@ -340,9 +340,9 @@ function eventCode() {
 }
 
 const demoOrganizer: Member = {
-  id: "vadim",
-  initials: "ВФ",
-  name: "Вадим Филатов",
+  id: "organizer",
+  initials: "ОР",
+  name: "Организатор",
   role: "Организатор",
   color: "#9c613d",
   status: "on_site",
@@ -508,7 +508,31 @@ export const useEmbersStore = create<Store>((set, get) => ({
   authBusy: false,
   setTheme: (theme) => set({ theme }),
   setScheduleView: (scheduleView) => set({ scheduleView }),
-  setCurrentUser: (currentUser) => set({ currentUser }),
+  setCurrentUser: (currentUser) => set((state) => {
+    if (!currentUser || !state.draftEvent || state.editingEventId) return { currentUser };
+    const organizer: Member = {
+      ...state.draftEvent.organizer,
+      id: currentUser.uid,
+      initials: currentUser.initials,
+      name: currentUser.name,
+      color: currentUser.color,
+      phone: currentUser.phone,
+    };
+    const oldId = state.draftEvent.ownerId;
+    const { [oldId]: oldSched, ...restSched } = state.draftEvent.schedules;
+    return {
+      currentUser,
+      selectedMemberId: state.selectedMemberId === oldId ? currentUser.uid : state.selectedMemberId,
+      draftEvent: {
+        ...state.draftEvent,
+        ownerId: currentUser.uid,
+        organizer,
+        schedules: { ...restSched, [currentUser.uid]: oldSched ?? [] },
+        memberRoles: { [currentUser.uid]: "Организатор" },
+        permissions: { [currentUser.uid]: allPermissions() },
+      },
+    };
+  }),
   setAuthReady: (authReady) => set({ authReady }),
   setAuthBusy: (authBusy) => set({ authBusy }),
   replaceEvents: (events, activeEventId) => set((state) => ({

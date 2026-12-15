@@ -55,13 +55,30 @@ export function Avatar({ member, size = 36, ring = true }: { member: Pick<Member
   return <span style={{ width: size, height: size, background: member.color, fontSize: Math.max(11, Math.round(size * .36)) }} className={cn("grid shrink-0 place-items-center rounded-full font-semibold text-white", ring && "ring-2 ring-white/90")}>{member.initials}</span>;
 }
 
-export const organizerFallback = { initials: "ВФ", color: "#9c613d", name: "Вадим Филатов", id: "vadim" };
+export const organizerFallback = { initials: "ОР", color: "#9c613d", name: "Организатор", id: "organizer" };
 
 /** Live organizer from the focused event or signed-in user. */
 export function useOrganizer() {
   const currentUser = useEmbersStore((s) => s.currentUser);
+  const screen = useEmbersStore((s) => s.screen);
+  const editingEventId = useEmbersStore((s) => s.editingEventId);
   const record = useEmbersStore(focusedEvent);
-  if (record.organizer) return record.organizer;
+  if (screen === "create" && !editingEventId && currentUser) {
+    return {
+      id: currentUser.uid,
+      initials: currentUser.initials,
+      color: currentUser.color,
+      name: currentUser.name,
+      role: "Организатор",
+      status: "on_site" as const,
+      spot: "Площадка",
+      currentTask: "Организация",
+      next: "Расписание",
+      phone: currentUser.phone,
+      coords: { x: 48, y: 48 },
+    };
+  }
+  if (record.organizer && record.organizer.id !== "organizer" && record.organizer.id !== "vadim") return record.organizer;
   if (currentUser) {
     return {
       id: currentUser.uid,

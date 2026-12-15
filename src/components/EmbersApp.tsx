@@ -606,6 +606,19 @@ function CreateEvent() {
         <textarea value={draft.description} onChange={(e) => updateDraft({ description: e.target.value })} placeholder="Описание" rows={1} style={{ fontSize: "28px", fontWeight: 600, letterSpacing: "-0.03em", fieldSizing: "content" }} className="w-full resize-none bg-transparent py-8 text-center leading-tight outline-none placeholder:text-white/40" />
       </div>
       <OrganizerCard />
+      {(() => {
+        const draftCode = useEmbersStore.getState().draftEvent?.code;
+        if (!draftCode) return null;
+        const inviteUrl = buildInviteUrl(draftCode);
+        return <div className="mt-3 flex items-center gap-3.5 rounded-[28px] bg-[#1a040861] p-4">
+          <span className="grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-white p-1.5"><InviteQr url={inviteUrl} size={68} /></span>
+          <div className="min-w-0 flex-1 text-left">
+            <b className="block text-callout font-semibold">Код: {draftCode}</b>
+            <p className="truncate text-caption text-[#ff8a1f]">/join/{draftCode}</p>
+            <button type="button" onClick={() => { void shareInvite(draft.title || "Событие", draftCode).then(shareResult); }} className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-full bg-white/15 px-3 text-caption font-semibold"><Share2 size={14} />Поделиться ссылкой</button>
+          </div>
+        </div>;
+      })()}
       {showMap && draft.venue && draft.lat != null && draft.lng != null && <div className="relative mt-3 rounded-[32px] bg-[#1a040861] px-5 pb-4 pt-5 text-center">
         <button aria-label="Скрыть карту" onClick={() => setShowMap(false)} className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full bg-white/10"><X size={16} /></button>
         <MapPin size={22} className="mx-auto text-[#8eb6ff]" />
@@ -1353,7 +1366,13 @@ function LocationSheet() {
 export const roleSuggestions = ["Свет", "Звук", "Видео", "Фото", "Продюсер", "Площадка", "Техник"];
 
 function OrganizerCard() {
-  const organizer = useEmbersStore((s) => focusedEvent(s).organizer);
+  const currentUser = useEmbersStore((s) => s.currentUser);
+  const screen = useEmbersStore((s) => s.screen);
+  const editingEventId = useEmbersStore((s) => s.editingEventId);
+  const eventOrg = useEmbersStore((s) => focusedEvent(s).organizer);
+  const organizer = (screen === "create" && !editingEventId && currentUser)
+    ? { ...eventOrg, id: currentUser.uid, initials: currentUser.initials, name: currentUser.name, color: currentUser.color }
+    : eventOrg;
   const user = useEmbersStore((s) => s.currentUser);
   const person = organizer ?? (user ? { initials: user.initials, name: user.name, color: user.color } : { initials: "•", name: "Организатор", color: "#9c613d" });
   return <div className="relative mt-3 rounded-[32px] bg-[#1a040861] px-5 py-6 text-center">

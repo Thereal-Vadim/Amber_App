@@ -3,7 +3,8 @@ import { fileToCoverDataUrl } from "@/lib/imageDataUrl";
 import { useRef } from "react";
 import { ImagePlus, Plus } from "lucide-react";
 import { blankDraft, eventPlace, eventWhen, useEmbersStore } from "@/store/useEmbersStore";
-import { TrackingMap, cn } from "../EmbersApp";
+import { TrackingMap, buildInviteUrl, cn, shareInvite, shareResult } from "../EmbersApp";
+import { InviteQr } from "@/components/InviteQr";
 import { Avatar, Button, Icon, IconButton, Panel, SectionLabel, useOrganizer } from "./ui";
 
 const emptyTeam: never[] = [];
@@ -20,7 +21,9 @@ export function DesktopCreate() {
   const setScreen = useEmbersStore((s) => s.setScreen);
   const shelveDraft = useEmbersStore((s) => s.shelveDraft);
   const open = useEmbersStore((s) => s.openSheet);
-  const draft = useEmbersStore((s) => s.draftEvent?.details ?? blankDraft);
+  const draftRecord = useEmbersStore((s) => s.draftEvent);
+  const draft = draftRecord?.details ?? blankDraft;
+  const setNotice = useEmbersStore((s) => s.setNotice);
   const team = useEmbersStore((s) => s.draftEvent?.team ?? emptyTeam);
   const roles = useEmbersStore((s) => s.draftEvent?.memberRoles);
   const files = useEmbersStore((s) => s.draftEvent?.programFiles.length ?? 0);
@@ -62,7 +65,21 @@ export function DesktopCreate() {
             <CreateOrganizerCard />
           </div>
         </Panel>
-        <p className="mt-6 text-center text-caption text-ink-2">Пригласите команду ссылкой после создания — код появится автоматически</p>
+        {draftRecord?.code && (() => {
+          const inviteUrl = buildInviteUrl(draftRecord.code);
+          return <Panel className="mt-4 flex w-full max-w-[560px] items-center gap-4 p-4">
+            <span className="grid h-20 w-20 shrink-0 place-items-center rounded-[14px] bg-white p-1"><InviteQr url={inviteUrl} size={72} /></span>
+            <div className="min-w-0 flex-1">
+              <b className="text-callout font-bold">Приглашение для команды · {draftRecord.code}</b>
+              <p className="mt-0.5 truncate text-footnote text-accent">{inviteUrl.replace(/^https?:\/\//, "")}</p>
+              <p className="mt-0.5 text-footnote text-ink-2">{editingEventId ? "Ссылка активна" : "Заработает сразу после нажатия «Создать»"}</p>
+            </div>
+            <div className="flex shrink-0 flex-col gap-1.5">
+              <Button tone="primary" size="sm" onClick={() => { void shareInvite(draft.title || "Событие", draftRecord.code).then(shareResult); }}><Icon name="share" size={14} />Поделиться</Button>
+              <Button size="sm" onClick={() => { void navigator.clipboard.writeText(inviteUrl).then(() => setNotice("Ссылка скопирована"), () => setNotice("Не удалось скопировать")); }}><Icon name="link" size={14} />Копировать</Button>
+            </div>
+          </Panel>;
+        })()}
       </div>
       <div className="flex w-[320px] shrink-0 flex-col gap-4">
         <Panel className="p-4">
