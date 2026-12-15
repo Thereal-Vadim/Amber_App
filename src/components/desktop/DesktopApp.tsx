@@ -68,7 +68,7 @@ function Sidebar() {
   const now = useClock().getTime();
   const inEvent = screen === "live" || screen === "schedule";
   return <Panel as="aside" className="flex w-[248px] shrink-0 flex-col p-3">
-    <button type="button" onClick={() => setScreen("hub")} className="flex w-full cursor-pointer items-center gap-2.5 text-left transition-opacity hover:opacity-80">
+    <button type="button" onClick={() => { useEmbersStore.setState({ editingEventId: null, draftEvent: null }); setScreen("hub"); }} className="flex w-full cursor-pointer items-center gap-2.5 text-left transition-opacity hover:opacity-80">
       <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-brand text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,.2)]"><Icon name="flame" size={20} /></span>
       <b className="text-body font-bold">Amber</b>
     </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { fileToPdfDataUrl } from "@/lib/pdfDataUrl";
 import { detectSystemTimezone, formatTimezoneLabel, getAllWorldTimezones, normalizeTimezoneId } from "@/lib/timezones";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, FileText, Mic, Plus, Search, Trash2, X } from "lucide-react";

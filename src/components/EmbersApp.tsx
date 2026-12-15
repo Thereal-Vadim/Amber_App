@@ -2,6 +2,7 @@
 
 import { detectSystemTimezone, formatTimezoneLabel, getAllWorldTimezones, normalizeTimezoneId } from "@/lib/timezones";
 import { fileToCoverDataUrl } from "@/lib/imageDataUrl";
+import { fileToPdfDataUrl } from "@/lib/pdfDataUrl";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
