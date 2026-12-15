@@ -1,5 +1,5 @@
 "use client";
-
+import { detectSystemTimezone } from "@/lib/timezones";
 import { create } from "zustand";
 import { z } from "zod";
 import type { AuthProfile } from "@/lib/auth";
@@ -85,6 +85,7 @@ export type EventDetails = {
   venue: string;
   zone: string;
   timezone: string;
+  autoTimezone?: boolean;
   description: string;
   cover: string;
   date: string;
@@ -116,7 +117,8 @@ export const blankDraft: EventDetails = {
   allDay: false,
   venue: "",
   zone: "",
-  timezone: "Москва",
+  timezone: detectSystemTimezone(),
+  autoTimezone: true,
   description: "",
   cover: "",
   date: "",

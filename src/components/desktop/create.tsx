@@ -1,5 +1,5 @@
 "use client";
-
+import { fileToCoverDataUrl } from "@/lib/imageDataUrl";
 import { useRef } from "react";
 import { ImagePlus, Plus } from "lucide-react";
 import { blankDraft, eventPlace, eventWhen, useEmbersStore } from "@/store/useEmbersStore";
@@ -40,7 +40,7 @@ export function DesktopCreate() {
     </header>
     <div className="no-scrollbar mt-2 flex min-h-0 flex-1 gap-6 overflow-y-auto pb-4">
       <div className="flex min-w-0 flex-1 flex-col items-center">
-        <input ref={coverRef} type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) updateDraft({ cover: URL.createObjectURL(file) }); }} />
+        <input ref={coverRef} type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) void fileToCoverDataUrl(file).then((cover) => updateDraft({ cover })); }} />
         <button type="button" onClick={() => coverRef.current?.click()} className="group flex flex-col items-center">
           <span className="glass-tint relative grid h-[76px] w-[76px] place-items-center overflow-hidden rounded-full text-ink transition-transform group-hover:scale-105">{draft.cover ? <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${draft.cover})` }} /> : <ImagePlus size={28} />}</span>
           <span className="mt-2 text-footnote font-medium text-ink-2">{draft.cover ? "Сменить обложку" : "Добавить обложку"}</span>

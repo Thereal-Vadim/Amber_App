@@ -1,5 +1,6 @@
 "use client";
 
+import { detectSystemTimezone, formatTimezoneLabel, getAllWorldTimezones, normalizeTimezoneId } from "@/lib/timezones";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, FileText, Mic, Plus, Search, Trash2, X } from "lucide-react";
 import {
@@ -72,11 +73,77 @@ function DateModal() {
         ? <ListRow value={<span className="flex items-center gap-3"><input type="time" value={draft.endTime} onChange={(e) => updateDraft({ endTime: e.target.value })} className={field} /><button type="button" onClick={() => updateDraft({ endTime: "" })} className="text-caption text-ink-2 hover:text-danger">Убрать</button></span>}>Окончание</ListRow>
         : <ListRow onClick={() => updateDraft({ endTime: "23:00" })} chevron={false}><span className="text-accent">Добавить время окончания</span></ListRow>}
     </ListGroup>
-    <Group label="Часовой пояс">
-      <div className="flex flex-wrap gap-2 px-1">{timezones.map((zone) => <Chip key={zone} active={draft.timezone === zone} onClick={() => updateDraft({ timezone: zone })}>{zone}</Chip>)}</div>
-    </Group>
+    <DateTimezoneDesktop draft={draft} updateDraft={updateDraft} />
     <Note className="mt-4">Время начала увидит вся команда. Тайминг программы подстроится под эту дату автоматически.</Note>
   </>;
+}
+
+
+function DateTimezoneDesktop({ draft, updateDraft }: { draft: typeof blankDraft; updateDraft: (patch: Partial<typeof blankDraft>) => void }) {
+  const [tzQuery, setTzQuery] = useState("");
+  const isAuto = draft.autoTimezone !== false;
+  const sysTz = detectSystemTimezone();
+  const activeTz = normalizeTimezoneId(isAuto ? sysTz : draft.timezone);
+  const allZones = getAllWorldTimezones();
+  const filtered = tzQuery.trim()
+    ? allZones.filter((z) => z.label.toLowerCase().includes(tzQuery.toLowerCase()) || z.id.toLowerCase().includes(tzQuery.toLowerCase()))
+    : allZones;
+
+  return <Group label="Часовой пояс">
+    <ListGroup>
+      <ListRow
+        value={
+          <Switch
+            on={isAuto}
+            onToggle={() => {
+              if (isAuto) {
+                updateDraft({ autoTimezone: false, timezone: activeTz });
+              } else {
+                updateDraft({ autoTimezone: true, timezone: sysTz });
+                setTzQuery("");
+              }
+            }}
+            label="Автоматически"
+          />
+        }
+      >
+        <span>
+          <b className="block font-medium">Автоматически</b>
+          <small className="block text-footnote text-ink-2">{formatTimezoneLabel(activeTz)}</small>
+        </span>
+      </ListRow>
+    </ListGroup>
+    {!isAuto && (
+      <div className="mt-2 space-y-2">
+        <div className="relative">
+          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
+          <input
+            value={tzQuery}
+            onChange={(e) => setTzQuery(e.target.value)}
+            placeholder="Поиск города или часового пояса..."
+            className="h-10 w-full rounded-[12px] bg-field pl-9 pr-3 text-callout outline-none placeholder:text-ink-3 focus:ring-2 focus:ring-accent/50"
+          />
+        </div>
+        <div className="no-scrollbar max-h-52 overflow-y-auto rounded-[16px] border border-line bg-surface divide-y divide-line">
+          {filtered.map((z) => {
+            const selected = activeTz === z.id;
+            return (
+              <button
+                key={z.id}
+                type="button"
+                onClick={() => updateDraft({ autoTimezone: false, timezone: z.id })}
+                className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-callout transition-colors hover:bg-ink/5"
+              >
+                <span className="truncate">{z.label}</span>
+                {selected && <Check size={16} className="shrink-0 text-accent" />}
+              </button>
+            );
+          })}
+          {!filtered.length && <p className="px-3.5 py-3 text-caption text-ink-3">Ничего не найдено</p>}
+        </div>
+      </div>
+    )}
+  </Group>;
 }
 
 function LocationModal() {
