@@ -2,6 +2,7 @@
 
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -313,6 +314,33 @@ export async function listMemberDeviceTokens(eventId: string, excludeUid: string
     }
   }
   return tokens;
+}
+
+
+export async function deleteEventRemote(uid: string, eventId: string, code?: string) {
+  const db = dbOrThrow();
+  const [membersSnap, schedulesSnap, activitySnap] = await Promise.all([
+    getDocs(collection(db, "events", eventId, "members")),
+    getDocs(collection(db, "events", eventId, "schedules")),
+    getDocs(collection(db, "events", eventId, "activity")),
+  ]);
+  const batch = writeBatch(db);
+  for (const d of membersSnap.docs) batch.delete(d.ref);
+  for (const d of schedulesSnap.docs) batch.delete(d.ref);
+  for (const d of activitySnap.docs) batch.delete(d.ref);
+  batch.delete(doc(db, "users", uid, "memberships", eventId));
+  if (code) batch.delete(doc(db, "eventCodes", code));
+  batch.delete(doc(db, "events", eventId));
+  await batch.commit();
+}
+
+export async function leaveEventRemote(uid: string, eventId: string) {
+  const db = dbOrThrow();
+  const batch = writeBatch(db);
+  batch.delete(doc(db, "events", eventId, "members", uid));
+  batch.delete(doc(db, "events", eventId, "schedules", uid));
+  batch.delete(doc(db, "users", uid, "memberships", eventId));
+  await batch.commit();
 }
 
 export { query, where };

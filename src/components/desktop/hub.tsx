@@ -52,7 +52,7 @@ function EventTile({ record, onOpen }: { record: EventRecord; onOpen: () => void
     <div className="absolute right-4 top-14 flex flex-col gap-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
       {!archived && <IconButton label="В архив" tone="tint" size={34} onClick={() => archiveEvent(record.id)}><Archive size={15} /></IconButton>}
       {canRestore && <Button tone="inverse" size="sm" onClick={() => restoreEvent(record.id)}>Вернуть</Button>}
-      {archived && <IconButton label="Удалить" tone="danger" size={34} onClick={() => deleteEvent(record.id)}><Trash2 size={15} /></IconButton>}
+      <IconButton label="Удалить" tone="danger" size={34} onClick={() => deleteEvent(record.id)}><Trash2 size={15} /></IconButton>
     </div>
   </motion.div>;
 }

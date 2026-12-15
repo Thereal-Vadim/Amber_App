@@ -6,6 +6,8 @@ import type { AuthProfile } from "@/lib/auth";
 import { allPermissions, can as canPerm, noPermissions, type MemberPermissions, type PermissionKey } from "@/lib/permissions";
 import {
   createEventRemote,
+  deleteEventRemote,
+  leaveEventRemote,
   joinEventByCode,
   postActivity,
   pushEventFields,
@@ -544,7 +546,9 @@ export const useEmbersStore = create<Store>((set, get) => ({
   openSheet: (sheet, memberId) => set({ sheet, ...(memberId ? { selectedMemberId: memberId } : {}) }),
   closeSheet: () => set({ sheet: null }),
   selectEvent: (id) => set((state) => state.events.some((event) => event.id === id) ? { activeEventId: id } : state),
-  archiveEvent: (id) => set((state) => {
+  archiveEvent: (id) => {
+    const archivedAt = Date.now();
+    set((state) => {
     const now = Date.now();
     const current = state.events.find((event) => event.id === id);
     if (!current || current.archivedAt != null) return state;
@@ -554,8 +558,17 @@ export const useEmbersStore = create<Store>((set, get) => ({
       ...(next ? { activeEventId: next } : {}),
       notice: "Событие в архиве",
     };
-  }),
-  restoreEvent: (id) => set((state) => {
+  });
+    if (remoteEnabled(get())) {
+      void pushEventFields(id, { archivedAt, boardPinned: false }).catch((error) => {
+        set({ notice: error instanceof Error ? error.message : "Не удалось архивировать событие" });
+      });
+    }
+  },
+  restoreEvent: (id) => {
+    const current = get().events.find((event) => event.id === id);
+    const past = current ? eventPhase(current.details, Date.now()) === "past" : false;
+    set((state) => {
     const now = Date.now();
     const current = state.events.find((event) => event.id === id);
     if (!current || isOnBoard(current, now)) return state;
@@ -567,15 +580,33 @@ export const useEmbersStore = create<Store>((set, get) => ({
       sheet: null,
       notice: "Событие снова на доске",
     };
-  }),
-  deleteEvent: (id) => set((state) => {
-    if (!state.events.some((event) => event.id === id)) return state;
-    const now = Date.now();
-    const next = state.activeEventId === id ? boardNeighbor(state.events, id, now) : undefined;
-    const events = state.events.filter((event) => event.id !== id);
-    const activeEventId = next && events.some((event) => event.id === next) ? next : events[0]?.id ?? state.activeEventId;
-    return { events, activeEventId, notice: "Событие удалено" };
-  }),
+  });
+    if (remoteEnabled(get())) {
+      void pushEventFields(id, { archivedAt: null, boardPinned: past }).catch((error) => {
+        set({ notice: error instanceof Error ? error.message : "Не удалось вернуть событие" });
+      });
+    }
+  },
+  deleteEvent: (id) => {
+    const prev = get();
+    const target = prev.events.find((event) => event.id === id);
+    if (!target) return;
+    const uid = prev.currentUser?.uid;
+    const isOwner = !uid || target.organizer.id === uid || target.ownerId === uid;
+    set((state) => {
+      const now = Date.now();
+      const next = state.activeEventId === id ? boardNeighbor(state.events, id, now) : undefined;
+      const events = state.events.filter((event) => event.id !== id);
+      const activeEventId = next && events.some((event) => event.id === next) ? next : events[0]?.id ?? "";
+      return { events, activeEventId, notice: isOwner ? "Событие удалено" : "Вы вышли из события" };
+    });
+    if (uid && remoteEnabled(get())) {
+      const op = isOwner ? deleteEventRemote(uid, id, target.code) : leaveEventRemote(uid, id);
+      void op.catch((error) => {
+        set({ notice: error instanceof Error ? error.message : "Не удалось удалить событие из базы" });
+      });
+    }
+  },
   pruneArchive: (now) => set((state) => {
     const events = state.events.filter((event) => !archiveExpired(event.details, now, event.archivedAt));
     if (events.length === state.events.length) return state;

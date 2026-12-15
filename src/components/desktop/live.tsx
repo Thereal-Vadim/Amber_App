@@ -71,6 +71,7 @@ function LiveHeader() {
   const openSchedule = useEmbersStore((s) => s.openSchedule);
   const setView = useEmbersStore((s) => s.setScheduleView);
   const archiveEvent = useEmbersStore((s) => s.archiveEvent);
+  const deleteEvent = useEmbersStore((s) => s.deleteEvent);
   const setScreen = useEmbersStore((s) => s.setScreen);
   const event = record.details;
   const firstMember = record.team[0]?.id ?? record.organizer.id;
@@ -95,7 +96,8 @@ function LiveHeader() {
         { label: "Расписание команды", onClick: () => { setView("grid"); openSchedule(firstMember, "live"); } },
         ...(canEdit ? [{ label: "Пригласить команду", onClick: () => open("invite") }] : []),
         { label: "Программа и файлы", onClick: () => open("files") },
-        ...(canEdit ? [{ label: "В архив", danger: true, onClick: () => { archiveEvent(record.id); setScreen("hub"); } }] : []),
+        ...(canEdit ? [{ label: "В архив", onClick: () => { archiveEvent(record.id); setScreen("hub"); } }] : []),
+        { label: canEdit ? "Удалить событие" : "Выйти из события", danger: true, onClick: () => { deleteEvent(record.id); setScreen("hub"); } },
       ]} />
     </div>
     <div className="relative"><DayTimeline /></div>
