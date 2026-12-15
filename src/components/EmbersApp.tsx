@@ -199,7 +199,7 @@ function HubHeader() {
     </button>
     <div className="ml-auto flex gap-2">
       <CircleButton onClick={startCreate} label="Новое событие"><Plus size={22} /></CircleButton>
-      <button onClick={() => open("account")} aria-label="Аккаунт" className="grid h-11 w-11 place-items-center rounded-full bg-[#9c613d] text-body font-semibold">ВФ</button>
+      <button onClick={() => open("account")} aria-label="Аккаунт" className="grid h-11 w-11 place-items-center rounded-full bg-[#9c613d] text-body font-semibold">{useEmbersStore.getState().currentUser?.initials || "ВФ"}</button>
     </div>
     {menu && <div className="absolute left-0 top-14 max-h-80 w-64 overflow-y-auto rounded-2xl bg-[#2c2c2e] shadow-2xl">
       {events.length ? events.map((item) => <button key={item.id} onClick={() => { selectEvent(item.id); setMenu(false); setScreen("live"); }} className="flex h-14 w-full items-center px-4 text-left text-body">{item.details.title || "Без названия"}</button>) : <p className="px-4 py-4 text-callout text-white/60">Нет текущих событий</p>}
@@ -1143,7 +1143,7 @@ function LiveBoard() {
   return <div className="figma-gradient on-dark relative min-h-full" data-node-id="2:598">
     <div className="relative flex min-h-[100cqh] flex-col justify-end gap-5 px-5 pb-5 pt-[calc(96px+var(--chrome-shift))]">
       <div className="absolute left-5 top-(--chrome-top) z-30"><CircleButton onClick={() => setScreen("hub")} label="Назад"><Asset src="/figma-back.svg" /></CircleButton></div>
-      <div className="absolute right-5 top-(--chrome-top) z-30 flex gap-2"><CircleButton label="Поделиться" onClick={() => { void shareInvite(event.title, record.code).then(shareResult); }}><Asset src="/figma-share.svg" /></CircleButton><button onClick={() => open("account")} aria-label="Аккаунт" className="grid h-11 w-11 place-items-center rounded-full bg-[#9c613d] text-callout font-semibold">ВФ</button></div>
+      <div className="absolute right-5 top-(--chrome-top) z-30 flex gap-2"><CircleButton label="Поделиться" onClick={() => { void shareInvite(event.title, record.code).then(shareResult); }}><Asset src="/figma-share.svg" /></CircleButton>{viewerCan(record, "editEvent") && <CircleButton label="Настройки события" onClick={() => useEmbersStore.getState().openEventSettings()}><Pencil size={18} /></CircleButton>}</div>
       <div className="relative z-0 text-center"><h1 className="text-title font-extrabold tracking-tight">{event.title}</h1><p className="mt-2 text-caption text-white/85">{event.dateLabel} · {event.venue}</p></div>
       <div className="relative z-0"><Timeline /></div>
       <div className="relative z-0 flex h-[52px] items-center gap-5 rounded-[22px] bg-white/10 px-5"><span className="grid h-9 w-9 place-items-center rounded-full" style={{ background: `${statusMeta[myStatus].color}33` }}><MapPin size={18} style={{ color: statusMeta[myStatus].color }} /></span><div className="min-w-0 flex-1"><p className="text-caption text-white/45">Мой статус</p><p className="text-caption font-semibold">{statusMeta[myStatus].label}</p></div><button onClick={() => open("status")} className="h-9 rounded-full bg-[#ff6b00] px-4 text-caption font-semibold">Сменить</button></div>
@@ -1153,7 +1153,14 @@ function LiveBoard() {
 }
 
 function SheetHeader({ title, done = true, closeButton = true }: { title: string; done?: boolean; closeButton?: boolean }) {
-  const close = useEmbersStore((s) => s.closeSheet);
+  const close = () => {
+    const st = useEmbersStore.getState();
+    if (st.editingEventId && (st.sheet === "datetime" || st.sheet === "location" || st.sheet === "files" || st.sheet === "locations" || st.sheet === "permissions")) {
+      useEmbersStore.setState({ sheet: "eventSettings" });
+      return;
+    }
+    st.closeSheet();
+  };
   return <div className="relative flex h-[58px] items-center justify-center">{closeButton && <CircleButton onClick={close}><X size={20} /></CircleButton>}<h2 className="absolute inset-x-16 text-center text-body font-semibold">{title}</h2>{done && <div className="ml-auto"><CircleButton onClick={close} light><Check size={20} /></CircleButton></div>}</div>;
 }
 
@@ -1236,6 +1243,79 @@ function JoinSheet() {
     <p className="ml-5 mt-5 text-caption text-white/50">ПРЕДПРОСМОТР</p>
     <div className="mt-2 rounded-[20px] bg-[#2c2c2e] p-4"><div className="flex items-center gap-3"><span className="h-14 w-14 rounded-[14px] bg-gradient-to-b from-[#ff8a1f] via-[#d2321c] to-[#3b0b22]" /><div><b className="text-body">{event ? event.details.title : "Код ещё не совпал"}</b><p className="text-caption text-white/50">{event ? `Пригласил ${event.organizer.name} · ${event.team.length} в команде` : "Введите код события"}</p></div></div><div className="my-4 h-px bg-white/15" /><b className="text-callout">Выберите свою роль</b><div className="mt-3 flex flex-wrap gap-2">{["Свет","Звук","Видео","Фото","Продюсер","Площадка","Техник"].map((item) => <button key={item} onClick={() => setRole(item)} className={cn("h-9 rounded-full px-3.5 text-callout", role === item ? "bg-[#ff6b00]" : "bg-white/10")}>{item}</button>)}</div></div>
     <button onClick={() => join()} className="mt-[98px] h-[54px] w-full rounded-full bg-[#ff6b00] text-body font-semibold">Присоединиться</button>
+  </div>;
+}
+
+
+function EventSettingsSheet() {
+  const draft = useEmbersStore((s) => s.draftEvent?.details ?? blankDraft);
+  const updateDraft = useEmbersStore((s) => s.updateDraft);
+  const saveEventSettings = useEmbersStore((s) => s.saveEventSettings);
+  const open = useEmbersStore((s) => s.openSheet);
+  const archiveEvent = useEmbersStore((s) => s.archiveEvent);
+  const deleteEvent = useEmbersStore((s) => s.deleteEvent);
+  const record = useEmbersStore(focusedEvent);
+  const coverRef = useRef<HTMLInputElement>(null);
+
+  return <div>
+    <div className="relative flex h-12 items-center justify-center">
+      <button type="button" onClick={() => useEmbersStore.setState({ sheet: null, draftEvent: null, editingEventId: null })} aria-label="Закрыть" className="absolute left-0 grid h-9 w-9 place-items-center rounded-full bg-white/10"><X size={18} /></button>
+      <h2 className="text-body font-semibold">Настройки события</h2>
+      <button type="button" onClick={saveEventSettings} aria-label="Сохранить" className="absolute right-0 grid h-9 w-9 place-items-center rounded-full bg-[#ff6b00] text-white"><Check size={18} /></button>
+    </div>
+
+    <div className="mt-4 flex flex-col items-center">
+      <input ref={coverRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) void fileToCoverDataUrl(file).then((cover) => updateDraft({ cover })); }} />
+      <button type="button" onClick={() => coverRef.current?.click()} className="relative grid h-20 w-20 place-items-center overflow-hidden rounded-full bg-white/15">
+        {draft.cover ? <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${draft.cover})` }} /> : <ImagePlus size={26} />}
+      </button>
+      <button type="button" onClick={() => coverRef.current?.click()} className="mt-2 text-caption text-[#ff6b00]">{draft.cover ? "Сменить обложку" : "Добавить обложку"}</button>
+    </div>
+
+    <div className="mt-4 overflow-hidden rounded-[20px] bg-[#2c2c2e]">
+      <div className="px-4 py-3">
+        <span className="block text-caption text-white/45">Название</span>
+        <input value={draft.title} onChange={(e) => updateDraft({ title: e.target.value })} placeholder="Название события" className="mt-1 w-full bg-transparent text-body font-semibold outline-none placeholder:text-white/30" />
+      </div>
+      <button type="button" onClick={() => open("datetime")} className="flex min-h-[52px] w-full items-center gap-3 border-t border-white/10 px-4 py-2.5 text-left text-body">
+        <Calendar size={18} className="shrink-0 text-white/50" />
+        <span className="min-w-0 flex-1 truncate">{eventWhen(draft)}</span>
+        <ChevronRight size={18} className="shrink-0 text-white/35" />
+      </button>
+      <button type="button" onClick={() => open("location")} className="flex min-h-[52px] w-full items-center gap-3 border-t border-white/10 px-4 py-2.5 text-left text-body">
+        <MapPin size={18} className="shrink-0 text-white/50" />
+        <span className="min-w-0 flex-1 truncate">{eventPlace(draft)}</span>
+        <ChevronRight size={18} className="shrink-0 text-white/35" />
+      </button>
+    </div>
+
+    <div className="mt-4 overflow-hidden rounded-[20px] bg-[#2c2c2e]">
+      <button type="button" onClick={() => open("files")} className="flex h-[52px] w-full items-center gap-3 px-4 text-left text-body">
+        <FileText size={18} className="shrink-0 text-white/50" />
+        <span className="flex-1">Программа и файлы</span>
+        <span className="text-callout text-white/45">{record.programFiles.length}</span>
+        <ChevronRight size={18} className="text-white/35" />
+      </button>
+      <button type="button" onClick={() => open("locations")} className="flex h-[52px] w-full items-center gap-3 border-t border-white/10 px-4 text-left text-body">
+        <Navigation size={18} className="shrink-0 text-white/50" />
+        <span className="flex-1">Зоны и точки площадки</span>
+        <ChevronRight size={18} className="text-white/35" />
+      </button>
+      <button type="button" onClick={() => open("permissions")} className="flex h-[52px] w-full items-center gap-3 border-t border-white/10 px-4 text-left text-body">
+        <Users size={18} className="shrink-0 text-white/50" />
+        <span className="flex-1">Права доступа команды</span>
+        <ChevronRight size={18} className="text-white/35" />
+      </button>
+    </div>
+
+    <div className="mt-4 overflow-hidden rounded-[20px] bg-[#2c2c2e]">
+      <button type="button" onClick={() => { archiveEvent(record.id); useEmbersStore.setState({ sheet: null, draftEvent: null, editingEventId: null }); }} className="flex h-[52px] w-full items-center px-4 text-left text-body text-white/85">
+        Отправить в архив
+      </button>
+      <button type="button" onClick={() => { deleteEvent(record.id); useEmbersStore.setState({ sheet: null, draftEvent: null, editingEventId: null }); }} className="flex h-[52px] w-full items-center border-t border-white/10 px-4 text-left text-body text-[#ff453a]">
+        Удалить событие
+      </button>
+    </div>
   </div>;
 }
 

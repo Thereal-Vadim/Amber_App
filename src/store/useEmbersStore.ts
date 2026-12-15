@@ -18,7 +18,7 @@ import {
 
 export type Status = "on_site" | "in_transit" | "ready" | "gathering";
 export type Screen = "auth" | "hub" | "create" | "live" | "schedule";
-export type Sheet = null | "join" | "member" | "status" | "datetime" | "location" | "invite" | "account" | "phone" | "files" | "archive" | "locations" | "permissions";
+export type Sheet = null | "join" | "member" | "status" | "datetime" | "location" | "invite" | "account" | "phone" | "files" | "archive" | "locations" | "permissions" | "eventSettings";
 export type ThemePreference = "system" | "light" | "dark";
 export type ScheduleView = "list" | "grid";
 export type { PermissionKey, MemberPermissions };
@@ -211,8 +211,11 @@ type Store = {
   joinEventRemote: (code?: string) => Promise<boolean>;
   updateDraft: (patch: Partial<EventDetails>) => void;
   toggleAllDay: () => void;
+  editingEventId: string | null;
   createEvent: () => void;
   startCreate: () => void;
+  openEventSettings: () => void;
+  saveEventSettings: () => void;
   addScheduleBlock: (location: string) => void;
   insertScheduleBlock: (location: string, index: number) => void;
   reorderScheduleBlocks: (blocks: ScheduleBlock[]) => void;
@@ -705,6 +708,35 @@ export const useEmbersStore = create<Store>((set, get) => ({
   },
   updateDraft: (patch) => set((state) => state.draftEvent ? { draftEvent: { ...state.draftEvent, details: { ...state.draftEvent.details, ...patch } } } : state),
   toggleAllDay: () => set((state) => state.draftEvent ? { draftEvent: { ...state.draftEvent, details: { ...state.draftEvent.details, allDay: !state.draftEvent.details.allDay } } } : state),
+  editingEventId: null,
+  openEventSettings: () => set((state) => {
+    const record = focusedEvent(state);
+    return {
+      editingEventId: record.id,
+      draftEvent: structuredClone(record),
+      sheet: "eventSettings",
+    };
+  }),
+  saveEventSettings: () => {
+    const state = get();
+    const draft = state.draftEvent;
+    const targetId = state.editingEventId;
+    if (!draft || !targetId) { set({ sheet: null, draftEvent: null, editingEventId: null }); return; }
+    if (!eventTitleSchema.safeParse(draft.details.title).success) { set({ notice: "Добавьте название события" }); return; }
+    if (!draft.details.date) { set({ notice: "Выберите дату события" }); return; }
+    if (!draft.details.venue) { set({ notice: "Выберите локацию" }); return; }
+    set((s) => ({
+      events: s.events.map((ev) => ev.id === targetId ? { ...ev, details: draft.details } : ev),
+      draftEvent: null,
+      editingEventId: null,
+      sheet: null,
+    }));
+    if (remoteEnabled(get())) {
+      void pushEventFields(targetId, { details: draft.details }).catch((error) => {
+        set({ notice: error instanceof Error ? error.message : "Не удалось обновить событие" });
+      });
+    }
+  },
   createEvent: () => {
     const draft = get().draftEvent;
     const user = get().currentUser;
@@ -724,7 +756,7 @@ export const useEmbersStore = create<Store>((set, get) => ({
     let code = eventCode();
     while (taken.includes(code)) code = eventCode();
     const draft = blankRecord(code, state.currentUser);
-    return { screen: "create", sheet: null, draftEvent: draft, selectedMemberId: draft.organizer.id };
+    return { screen: "create", sheet: null, draftEvent: draft, editingEventId: null, selectedMemberId: draft.organizer.id };
   }),
   addScheduleBlock: (location) => get().insertScheduleBlock(location, Number.MAX_SAFE_INTEGER),
   insertScheduleBlock: (location, index) => set((state) => {
