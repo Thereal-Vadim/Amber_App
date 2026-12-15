@@ -745,29 +745,16 @@ export const useEmbersStore = create<Store>((set, get) => ({
     return {
       editingEventId: record.id,
       draftEvent: structuredClone(record),
-      sheet: "eventSettings",
+      sheet: null,
+      screen: "create",
     };
   }),
-  saveEventSettings: () => {
-    const state = get();
-    const draft = state.draftEvent;
-    const targetId = state.editingEventId;
-    if (!draft || !targetId) { set({ sheet: null, draftEvent: null, editingEventId: null }); return; }
-    if (!eventTitleSchema.safeParse(draft.details.title).success) { set({ notice: "Добавьте название события" }); return; }
-    if (!draft.details.date) { set({ notice: "Выберите дату события" }); return; }
-    if (!draft.details.venue) { set({ notice: "Выберите локацию" }); return; }
-    set((s) => ({
-      events: s.events.map((ev) => ev.id === targetId ? { ...ev, details: draft.details } : ev),
-      draftEvent: null,
-      editingEventId: null,
-      sheet: null,
-    }));
-    if (remoteEnabled(get())) {
-      void pushEventFields(targetId, { details: draft.details }).catch((error) => {
-        set({ notice: error instanceof Error ? error.message : "Не удалось обновить событие" });
-      });
-    }
-  },
+  cancelEditEvent: () => set({
+    editingEventId: null,
+    draftEvent: null,
+    sheet: null,
+    screen: "live",
+  }),
   createEvent: () => {
     const draft = get().draftEvent;
     const user = get().currentUser;
