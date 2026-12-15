@@ -2,7 +2,6 @@
 
 import {
   GoogleAuthProvider,
-  OAuthProvider,
   RecaptchaVerifier,
   linkWithCredential,
   onAuthStateChanged,
@@ -69,31 +68,20 @@ async function finishSignIn(user: User, name?: string) {
   return profile;
 }
 
-/** Apple when configured; otherwise Google; otherwise anonymous guest. */
-export async function signInWithAppleOrFallback(displayName?: string) {
+/** Прямой вход через Google */
+export async function signInWithGoogle(displayName?: string) {
   const auth = getFirebaseAuth();
   if (!auth) throw new Error("Firebase Auth недоступен");
-  try {
-    const provider = new OAuthProvider("apple.com");
-    provider.addScope("email");
-    provider.addScope("name");
-    const result = await signInWithPopup(auth, provider);
-    return finishSignIn(result.user, displayName || result.user.displayName || undefined);
-  } catch (appleError) {
-    const code = (appleError as { code?: string }).code;
-    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") throw appleError;
-    try {
-      const google = new GoogleAuthProvider();
-      const result = await signInWithPopup(auth, google);
-      return finishSignIn(result.user, displayName || result.user.displayName || undefined);
-    } catch (googleError) {
-      const gCode = (googleError as { code?: string }).code;
-      if (gCode === "auth/popup-closed-by-user" || gCode === "auth/cancelled-popup-request") throw googleError;
-      const result = await signInAnonymously(auth);
-      return finishSignIn(result.user, displayName || "Гость Amber");
-    }
-  }
+
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+
+  const result = await signInWithPopup(auth, provider);
+  return finishSignIn(result.user, displayName || result.user.displayName || undefined);
 }
+
+/** Алиас для обратной совместимости с существующими вызовами в компонентах */
+export const signInWithAppleOrFallback = signInWithGoogle;
 
 export async function signInAsGuest(displayName: string) {
   const auth = getFirebaseAuth();
