@@ -856,6 +856,8 @@ function pinLabel(label: string) {
 }
 
 function memberPoint(member: Member, lat: number, lng: number): [number, number] {
+  const fresh = typeof member.liveLat === "number" && typeof member.liveLng === "number" && (!member.locationUpdatedAt || Date.now() - member.locationUpdatedAt < 30 * 60 * 1000);
+  if (fresh) return [member.liveLng as number, member.liveLat as number];
   const span = 0.0018;
   return [lng + (member.coords.x / 100 - 0.5) * span, lat - (member.coords.y / 100 - 0.5) * span * 0.7];
 }
@@ -908,7 +910,7 @@ export function TrackingMap({ lat, lng, address, members, user, expanded, onMemb
   onMemberRef.current = onMember;
   membersRef.current = members;
   userRef.current = user;
-  const memberKey = members.map((member) => `${member.id}:${member.coords.x}:${member.coords.y}`).join("|");
+  const memberKey = members.map((member) => `${member.id}:${member.liveLat ?? member.coords.x}:${member.liveLng ?? member.coords.y}`).join("|");
   useEffect(() => {
     const node = nodeRef.current;
     const token = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;

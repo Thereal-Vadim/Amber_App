@@ -86,7 +86,7 @@ export function eventToRecord(
     boardPinned: data.boardPinned,
     editingLock: data.editingLock ?? null,
     organizer: owner
-      ? { id: owner.id, initials: owner.initials, name: owner.name, role: owner.role, color: owner.color, status: owner.status, spot: owner.spot, currentTask: owner.currentTask, next: owner.next, phone: owner.phone, coords: owner.coords }
+      ? { id: owner.id, initials: owner.initials, name: owner.name, role: owner.role, color: owner.color, status: owner.status, spot: owner.spot, currentTask: owner.currentTask, next: owner.next, phone: owner.phone, coords: owner.coords, liveLat: owner.liveLat ?? null, liveLng: owner.liveLng ?? null, locationUpdatedAt: owner.locationUpdatedAt ?? null }
       : {
           id: data.ownerId,
           initials: "•",

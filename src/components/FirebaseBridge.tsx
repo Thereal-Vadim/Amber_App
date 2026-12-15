@@ -7,6 +7,7 @@ import { getFirebaseMessaging } from "@/lib/firebase";
 import {
   fetchEventRecord,
   pushEventFields,
+  updateMemberFields,
   saveDeviceToken,
   subscribeActivity,
   subscribeEvent,
@@ -123,6 +124,45 @@ export function FirebaseBridge() {
       window.removeEventListener("pagehide", release);
     };
   }, [editingEventId, currentUser]);
+
+
+  const activeEventId = useEmbersStore((s) => s.activeEventId);
+  const activeEvent = useEmbersStore((s) => s.events.find((e) => e.id === s.activeEventId));
+  const shareLocation = activeEvent?.shareLocation ?? false;
+
+  useEffect(() => {
+    if (!currentUser?.uid || !activeEventId || !activeEvent || !shareLocation) return;
+    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+    let lastSentAt = 0;
+    let lastLat: number | null = null;
+    let lastLng: number | null = null;
+    const movedMeters = (lat1: number, lng1: number, lat2: number, lng2: number) => {
+      const dLat = (lat1 - lat2) * 111320;
+      const dLng = (lng1 - lng2) * 111320 * Math.cos(((lat1 + lat2) / 2) * Math.PI / 180);
+      return Math.hypot(dLat, dLng);
+    };
+    const watch = navigator.geolocation.watchPosition(
+      (pos) => {
+        const now = Date.now();
+        const nextLat = Number(pos.coords.latitude.toFixed(6));
+        const nextLng = Number(pos.coords.longitude.toFixed(6));
+        const dist = lastLat !== null && lastLng !== null ? movedMeters(lastLat, lastLng, nextLat, nextLng) : Infinity;
+        if (now - lastSentAt < 12000 && dist < 12) return;
+        lastSentAt = now;
+        lastLat = nextLat;
+        lastLng = nextLng;
+        void updateMemberFields(activeEventId, currentUser.uid, {
+          shareLocation: true,
+          liveLat: nextLat,
+          liveLng: nextLng,
+          locationUpdatedAt: now,
+        }).catch(() => undefined);
+      },
+      () => undefined,
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 },
+    );
+    return () => navigator.geolocation.clearWatch(watch);
+  }, [currentUser, activeEventId, activeEvent, shareLocation]);
 
   return null;
 }

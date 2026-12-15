@@ -38,6 +38,9 @@ export type Member = {
   next: string;
   phone: string;
   coords: { x: number; y: number };
+  liveLat?: number | null;
+  liveLng?: number | null;
+  locationUpdatedAt?: number | null;
 };
 
 export type ScheduleBlock = {
@@ -631,7 +634,9 @@ export const useEmbersStore = create<Store>((set, get) => ({
     const event = focusedEvent(state);
     const shareLocation = !event.shareLocation;
     const uid = state.currentUser?.uid;
-    if (uid && remoteEnabled(state)) void updateMemberFields(event.id, uid, { shareLocation }).catch(() => undefined);
+    if (uid && remoteEnabled(state)) {
+      void updateMemberFields(event.id, uid, shareLocation ? { shareLocation } : { shareLocation: false, liveLat: null, liveLng: null, locationUpdatedAt: null }).catch(() => undefined);
+    }
     return withFocus(state, (item) => ({ ...item, shareLocation }));
   }),
   setJoinCode: (code) => set({ joinCode: code.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6), joinError: "" }),
