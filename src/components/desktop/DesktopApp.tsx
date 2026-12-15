@@ -68,10 +68,10 @@ function Sidebar() {
   const now = useClock().getTime();
   const inEvent = screen === "live" || screen === "schedule";
   return <Panel as="aside" className="flex w-[248px] shrink-0 flex-col p-3">
-    <div className="flex h-12 items-center gap-2.5 px-2">
+    <button type="button" onClick={() => setScreen("hub")} className="flex w-full cursor-pointer items-center gap-2.5 text-left transition-opacity hover:opacity-80">
       <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-brand text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,.2)]"><Icon name="flame" size={20} /></span>
       <b className="text-body font-bold">Amber</b>
-    </div>
+    </button>
     <Button tone="primary" className="mt-3 w-full" onClick={resumeCreate}><Plus size={16} strokeWidth={2.6} />Новое событие</Button>
     <SectionLabel className="mb-1.5 mt-6 px-2">События</SectionLabel>
     <div className="no-scrollbar -mx-1 max-h-[40vh] space-y-0.5 overflow-y-auto px-1">
