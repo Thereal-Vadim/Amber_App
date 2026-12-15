@@ -4,6 +4,7 @@ import { detectSystemTimezone, formatTimezoneLabel, getAllWorldTimezones, normal
 import { fileToCoverDataUrl } from "@/lib/imageDataUrl";
 import { fileToPdfDataUrl } from "@/lib/pdfDataUrl";
 import { InviteQr } from "@/components/InviteQr";
+import { previewEventByCode } from "@/lib/eventsApi";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
@@ -146,6 +147,10 @@ function AuthScreen() {
   const setNotice = useEmbersStore((s) => s.setNotice);
   const setAuthBusy = useEmbersStore((s) => s.setAuthBusy);
   const busy = useEmbersStore((s) => s.authBusy);
+  const [pendingCode, setPendingCode] = useState("");
+  useEffect(() => {
+    if (typeof window !== "undefined") setPendingCode(window.sessionStorage.getItem("amber_pending_join_code") ?? "");
+  }, []);
   const signApple = async () => {
     if (busy) return;
     setAuthBusy(true);
@@ -168,6 +173,7 @@ function AuthScreen() {
       <h1 className="mt-7 text-display font-extrabold tracking-[-.02em]">Amber</h1>
       <h2 className="mt-4 text-body font-semibold">Вся команда на одной карте</h2>
       <p className="mt-3 text-callout leading-5 text-[#ebebf599]">Кто где, что делает и сколько осталось —<br />в реальном времени на любом событии</p>
+      {pendingCode && <div className="mt-5 rounded-full border border-[#ff6b00]/50 bg-[#ff6b00]/20 px-4 py-2 text-caption font-semibold text-white">Приглашение по коду {pendingCode} — войдите, чтобы открыть</div>}
     </div>
     <div className="shrink-0 space-y-3 pb-[max(24px,env(safe-area-inset-bottom))]">
       <Press onClick={() => void signApple()} className="flex h-[54px] w-full items-center justify-center gap-2 rounded-full bg-white text-body font-semibold text-black"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.964 10.707A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.707V4.961H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.039l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.961L3.964 7.293C4.672 5.163 6.656 3.58 9 3.58z"/></svg>{busy ? "Вход…" : "Войти через Google"}</Press>
@@ -1144,13 +1150,17 @@ function TeamList() {
 function LiveBoard() {
   const setScreen = useEmbersStore((s) => s.setScreen);
   const open = useEmbersStore((s) => s.openSheet);
+  const currentUser = useEmbersStore((s) => s.currentUser);
   const record = useEmbersStore(focusedEvent);
+  const now = useClock().getTime();
   const myStatus = record.myStatus;
   const event = record.details;
+  const canEdit = viewerCan({ currentUser, event: record }, "editEvent");
+  const lockedByOther = Boolean(record.editingLock && record.editingLock.uid !== currentUser?.uid && record.editingLock.expiresAt > now);
   return <div className="figma-gradient on-dark relative min-h-full" data-node-id="2:598">
     <div className="relative flex min-h-[100cqh] flex-col justify-end gap-5 px-5 pb-5 pt-[calc(96px+var(--chrome-shift))]">
       <div className="absolute left-5 top-(--chrome-top) z-30"><CircleButton onClick={() => setScreen("hub")} label="Назад"><Asset src="/figma-back.svg" /></CircleButton></div>
-      <div className="absolute right-5 top-(--chrome-top) z-30 flex gap-2"><CircleButton label="Поделиться" onClick={() => { void shareInvite(event.title, record.code).then(shareResult); }}><Asset src="/figma-share.svg" /></CircleButton>{(!useEmbersStore.getState().currentUser?.uid || record.organizer.id === useEmbersStore.getState().currentUser?.uid) && <CircleButton label="Настройки события" onClick={() => useEmbersStore.getState().openEventSettings()}><Pencil size={18} /></CircleButton>}</div>
+      <div className="absolute right-5 top-(--chrome-top) z-30 flex items-center gap-2">{lockedByOther && record.editingLock && <span className="rounded-full bg-black/45 px-3 py-1.5 text-caption font-semibold text-amber-200 backdrop-blur-md">Редактирует {record.editingLock.name}…</span>}<CircleButton label="Поделиться" onClick={() => { void shareInvite(event.title, record.code).then(shareResult); }}><Asset src="/figma-share.svg" /></CircleButton>{canEdit && !lockedByOther && <CircleButton label="Настройки события" onClick={() => useEmbersStore.getState().openEventSettings()}><Pencil size={18} /></CircleButton>}</div>
       <div className="relative z-0 text-center"><h1 className="text-title font-extrabold tracking-tight">{event.title}</h1><p className="mt-2 text-caption text-white/85">{event.dateLabel} · {event.venue}</p></div>
       <div className="relative z-0"><Timeline /></div>
       <div className="relative z-0 flex h-[52px] items-center gap-5 rounded-[22px] bg-white/10 px-5"><span className="grid h-9 w-9 place-items-center rounded-full" style={{ background: `${statusMeta[myStatus].color}33` }}><MapPin size={18} style={{ color: statusMeta[myStatus].color }} /></span><div className="min-w-0 flex-1"><p className="text-caption text-white/45">Мой статус</p><p className="text-caption font-semibold">{statusMeta[myStatus].label}</p></div><button onClick={() => open("status")} className="h-9 rounded-full bg-[#ff6b00] px-4 text-caption font-semibold">Сменить</button></div>
@@ -1226,7 +1236,16 @@ function JoinSheet() {
   const setRole = useEmbersStore((s) => s.setJoinRole);
   const error = useEmbersStore((s) => s.joinError);
   const join = useEmbersStore((s) => s.joinByCode);
-  const event = useEmbersStore((s) => s.events.find((item) => item.code === s.joinCode));
+  const localEvent = useEmbersStore((s) => s.events.find((item) => item.code === s.joinCode));
+  const [remotePreview, setRemotePreview] = useState<{ title: string; ownerName: string } | null>(null);
+  useEffect(() => {
+    let active = true;
+    if (localEvent || code.length !== 6) { setRemotePreview(null); return; }
+    void previewEventByCode(code).then((res) => { if (active) setRemotePreview(res); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [code, localEvent]);
+  const previewTitle = localEvent ? localEvent.details.title : remotePreview?.title;
+  const previewSub = localEvent ? `Пригласил ${localEvent.organizer.name} · ${localEvent.team.length} в команде` : remotePreview ? `Пригласил ${remotePreview.ownerName}` : undefined;
   const pasteLink = async () => {
     const text = await navigator.clipboard.readText().catch(() => "");
     const found = text.toUpperCase().match(/[A-Z0-9]{6}/);
@@ -1241,7 +1260,7 @@ function JoinSheet() {
     <div className="mt-4 overflow-hidden rounded-[20px] bg-[#2c2c2e]"><button onClick={pasteLink} className="flex h-[52px] w-full items-center gap-3 px-4 text-body"><Asset src="/figma-link.svg" className="h-[22px] w-[22px]" />Вставить ссылку<ChevronRight className="ml-auto text-white/40" size={18} /></button><button onClick={() => setScanning((value) => !value)} className="flex h-[52px] w-full items-center gap-3 border-t border-white/15 px-4 text-body"><Asset src="/figma-qr.svg" className="h-[22px] w-[22px]" />{scanning ? "Закрыть камеру" : "Сканировать QR-код"}<ChevronRight className="ml-auto text-white/40" size={18} /></button></div>
     {scanning && <div className="mt-3 overflow-hidden rounded-[20px]"><QrScanner onCode={onCode} /></div>}
     <p className="ml-5 mt-5 text-caption text-white/50">ПРЕДПРОСМОТР</p>
-    <div className="mt-2 rounded-[20px] bg-[#2c2c2e] p-4"><div className="flex items-center gap-3"><span className="h-14 w-14 rounded-[14px] bg-gradient-to-b from-[#ff8a1f] via-[#d2321c] to-[#3b0b22]" /><div><b className="text-body">{event ? event.details.title : "Код ещё не совпал"}</b><p className="text-caption text-white/50">{event ? `Пригласил ${event.organizer.name} · ${event.team.length} в команде` : "Введите код события"}</p></div></div><div className="my-4 h-px bg-white/15" /><b className="text-callout">Выберите свою роль</b><div className="mt-3 flex flex-wrap gap-2">{["Свет","Звук","Видео","Фото","Продюсер","Площадка","Техник"].map((item) => <button key={item} onClick={() => setRole(item)} className={cn("h-9 rounded-full px-3.5 text-callout", role === item ? "bg-[#ff6b00]" : "bg-white/10")}>{item}</button>)}</div></div>
+    <div className="mt-2 rounded-[20px] bg-[#2c2c2e] p-4"><div className="flex items-center gap-3"><span className="h-14 w-14 rounded-[14px] bg-gradient-to-b from-[#ff8a1f] via-[#d2321c] to-[#3b0b22]" /><div><b className="text-body">{previewTitle ?? "Код ещё не совпал"}</b><p className="text-caption text-white/50">{previewSub ?? "Введите код события"}</p></div></div><div className="my-4 h-px bg-white/15" /><b className="text-callout">Выберите свою роль</b><div className="mt-3 flex flex-wrap gap-2">{["Свет","Звук","Видео","Фото","Продюсер","Площадка","Техник"].map((item) => <button key={item} onClick={() => setRole(item)} className={cn("h-9 rounded-full px-3.5 text-callout", role === item ? "bg-[#ff6b00]" : "bg-white/10")}>{item}</button>)}</div></div>
     <button onClick={() => join()} className="mt-[98px] h-[54px] w-full rounded-full bg-[#ff6b00] text-body font-semibold">Присоединиться</button>
   </div>;
 }

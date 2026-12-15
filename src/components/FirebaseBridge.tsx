@@ -6,6 +6,7 @@ import { profileFromUser, listenAuth } from "@/lib/auth";
 import { getFirebaseMessaging } from "@/lib/firebase";
 import {
   fetchEventRecord,
+  pushEventFields,
   saveDeviceToken,
   subscribeActivity,
   subscribeEvent,
@@ -96,6 +97,32 @@ export function FirebaseBridge() {
       eventUnsubs.current = [];
     };
   }, []);
+
+
+  const editingEventId = useEmbersStore((s) => s.editingEventId);
+  const currentUser = useEmbersStore((s) => s.currentUser);
+
+  useEffect(() => {
+    if (!editingEventId || !currentUser?.uid) return;
+    const renew = () => {
+      void pushEventFields(editingEventId, {
+        editingLock: {
+          uid: currentUser.uid,
+          name: currentUser.name || "Организатор",
+          expiresAt: Date.now() + 10 * 60 * 1000,
+        },
+      }).catch(() => undefined);
+    };
+    const timer = window.setInterval(renew, 2 * 60 * 1000);
+    const release = () => {
+      void pushEventFields(editingEventId, { editingLock: null }).catch(() => undefined);
+    };
+    window.addEventListener("pagehide", release);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("pagehide", release);
+    };
+  }, [editingEventId, currentUser]);
 
   return null;
 }

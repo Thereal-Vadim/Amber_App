@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { signInWithGoogle } from "@/lib/auth";
 import { useEmbersStore } from "@/store/useEmbersStore";
 import { cn } from "../EmbersApp";
@@ -15,6 +15,12 @@ export function DesktopAuth() {
   const busy = useEmbersStore((s) => s.authBusy);
   const error = useEmbersStore((s) => s.joinError);
   const [code, setCode] = useState("");
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const pending = window.sessionStorage.getItem("amber_pending_join_code");
+      if (pending) setCode(pending);
+    }
+  }, []);
   const join = () => {
     const found = code.toUpperCase().match(/[A-Z0-9]{6}/g)?.at(-1) ?? code;
     setJoinCode(found);

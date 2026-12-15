@@ -379,4 +379,21 @@ export async function leaveEventRemote(uid: string, eventId: string) {
   await batch.commit();
 }
 
+
+export async function previewEventByCode(code: string): Promise<{ eventId: string; title: string; ownerName: string } | null> {
+  const db = getFirestoreDb();
+  if (!db) return null;
+  const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+  if (clean.length !== 6) return null;
+  const snap = await getDoc(doc(db, "eventCodes", clean));
+  if (!snap.exists()) return null;
+  const data = snap.data() as { eventId?: string; title?: string; ownerName?: string };
+  if (!data.eventId) return null;
+  return {
+    eventId: data.eventId,
+    title: data.title || "Событие",
+    ownerName: data.ownerName || "Организатор",
+  };
+}
+
 export { query, where };

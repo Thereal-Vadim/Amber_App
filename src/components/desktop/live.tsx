@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { MoreHorizontal, Plus } from "lucide-react";
-import { type Member, type ScheduleBlock, type Status, eventPhase, eventPlace, focusedEvent, statusMeta, useEmbersStore,
+import { type Member, type ScheduleBlock, type Status, eventPhase, eventPlace, focusedEvent, statusMeta, useEmbersStore, viewerCan,
 } from "@/store/useEmbersStore";
 import { TrackingMap, clockLabel, cn, formatDistance, metersBetween, minutesOf, scheduleRanges, shareInvite, shareResult, spring, splitRange, useClock, useMyLocation } from "../EmbersApp";
 import { Avatar, Button, Chip, Icon, IconButton, Panel, PhaseBadge, SectionLabel, StatusPill } from "./ui";
@@ -77,7 +77,8 @@ function LiveHeader() {
   const firstMember = record.team[0]?.id ?? record.organizer.id;
   const openEventSettings = useEmbersStore((s) => s.openEventSettings);
   const uid = useEmbersStore((s) => s.currentUser?.uid);
-  const canEdit = !uid || record.organizer.id === uid;
+  const currentUser = useEmbersStore((s) => s.currentUser);
+  const canEdit = viewerCan({ currentUser, event: record }, "editEvent");
   const lockedByOther = Boolean(record.editingLock && record.editingLock.uid !== uid && record.editingLock.expiresAt > now);
   return <section className="relative z-20 shrink-0 rounded-panel p-6 pb-5 text-white shadow-[0_24px_60px_rgba(0,0,0,.25)]">
     <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-panel" style={{ background: "linear-gradient(180deg, #ff6b00 0%, #c42a1a 42%, #3b0b22 82%, #1a0710 100%)" }}>

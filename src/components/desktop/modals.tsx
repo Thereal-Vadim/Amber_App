@@ -2,6 +2,7 @@
 
 import { fileToPdfDataUrl } from "@/lib/pdfDataUrl";
 import { InviteQr } from "@/components/InviteQr";
+import { previewEventByCode } from "@/lib/eventsApi";
 import { detectSystemTimezone, formatTimezoneLabel, getAllWorldTimezones, normalizeTimezoneId } from "@/lib/timezones";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, FileText, Mic, Plus, Search, Trash2, X } from "lucide-react";
@@ -38,6 +39,13 @@ function JoinModal() {
   const error = useEmbersStore((s) => s.joinError);
   const join = useEmbersStore((s) => s.joinByCode);
   const event = useEmbersStore((s) => s.events.find((item) => item.code === s.joinCode));
+  const [remotePreview, setRemotePreview] = useState<{ title: string; ownerName: string } | null>(null);
+  useEffect(() => {
+    let active = true;
+    if (event || code.length !== 6) { setRemotePreview(null); return; }
+    void previewEventByCode(code).then((res) => { if (active) setRemotePreview(res); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [code, event]);
   const [scanning, setScanning] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const onCode = useCallback((value: string) => { useEmbersStore.getState().setJoinCode(value); useEmbersStore.getState().setNotice("Код найден"); setScanning(false); }, []);
@@ -48,7 +56,7 @@ function JoinModal() {
       <input ref={inputRef} autoFocus aria-label="Код приглашения" value={code} onChange={(e) => setCode(e.target.value)} onPaste={(e) => { const found = extract(e.clipboardData.getData("text")); if (found) { e.preventDefault(); setCode(found); } }} onKeyDown={(e) => e.key === "Enter" && join()} className="absolute inset-0 z-10 cursor-text opacity-0" />
       <div className="flex gap-2.5">{Array.from({ length: 6 }, (_, i) => <span key={i} className={cn("grid h-[60px] w-[52px] place-items-center rounded-[14px] bg-field text-[26px] font-semibold tabular", i === code.length && "ring-2 ring-accent")}>{code[i] ?? ""}</span>)}</div>
     </div>
-    <p className={cn("mt-3 min-h-4 text-footnote", error ? "text-danger" : "text-ink-2")}>{error || (event ? `${event.details.title} · пригласил ${event.organizer.name} · ${event.team.length} в команде` : "")}</p>
+    <p className={cn("mt-3 min-h-4 text-footnote", error ? "text-danger" : "text-ink-2")}>{error || (event ? `${event.details.title} · пригласил ${event.organizer.name} · ${event.team.length} в команде` : remotePreview ? `${remotePreview.title} · пригласил ${remotePreview.ownerName}` : "")}</p>
     <div className="my-5 h-px bg-line" />
     <p className="text-caption text-ink-2">или отсканируйте QR с телефона организатора</p>
     <div className="mt-4 flex justify-center">
