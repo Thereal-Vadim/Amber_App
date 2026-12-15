@@ -171,8 +171,6 @@ export async function joinEventByCode(profile: AuthProfile, code: string, role: 
     const codeSnap = await tx.get(doc(db, "eventCodes", code));
     if (!codeSnap.exists()) return { ok: false as const, error: "Событие с таким кодом не найдено" };
     const eventId = codeSnap.data().eventId as string;
-    const eventSnap = await tx.get(doc(db, "events", eventId));
-    if (!eventSnap.exists()) return { ok: false as const, error: "Событие было удалено организатором" };
     const memberRef = doc(db, "events", eventId, "members", profile.uid);
     const existing = await tx.get(memberRef);
     if (existing.exists()) {

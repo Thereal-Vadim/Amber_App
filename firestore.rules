@@ -31,7 +31,7 @@ service cloud.firestore {
     }
 
     match /events/{eventId} {
-      allow read: if isMember(eventId);
+      allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid;
       allow update: if isOwner(eventId) || can(eventId, 'editEvent') || can(eventId, 'manageFiles') || can(eventId, 'manageLocations') || can(eventId, 'manageTeam') || can(eventId, 'invite');
       allow delete: if isOwner(eventId);
