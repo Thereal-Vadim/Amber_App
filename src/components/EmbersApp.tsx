@@ -1153,14 +1153,7 @@ function LiveBoard() {
 }
 
 function SheetHeader({ title, done = true, closeButton = true }: { title: string; done?: boolean; closeButton?: boolean }) {
-  const close = () => {
-    const st = useEmbersStore.getState();
-    if (st.editingEventId && (st.sheet === "datetime" || st.sheet === "location" || st.sheet === "files" || st.sheet === "locations" || st.sheet === "permissions")) {
-      useEmbersStore.setState({ sheet: "eventSettings" });
-      return;
-    }
-    st.closeSheet();
-  };
+  const close = useEmbersStore((s) => s.closeSheet);
   return <div className="relative flex h-[58px] items-center justify-center">{closeButton && <CircleButton onClick={close}><X size={20} /></CircleButton>}<h2 className="absolute inset-x-16 text-center text-body font-semibold">{title}</h2>{done && <div className="ml-auto"><CircleButton onClick={close} light><Check size={20} /></CircleButton></div>}</div>;
 }
 
@@ -1246,78 +1239,6 @@ function JoinSheet() {
   </div>;
 }
 
-
-function EventSettingsSheet() {
-  const draft = useEmbersStore((s) => s.draftEvent?.details ?? blankDraft);
-  const updateDraft = useEmbersStore((s) => s.updateDraft);
-  const saveEventSettings = useEmbersStore((s) => s.saveEventSettings);
-  const open = useEmbersStore((s) => s.openSheet);
-  const archiveEvent = useEmbersStore((s) => s.archiveEvent);
-  const deleteEvent = useEmbersStore((s) => s.deleteEvent);
-  const record = useEmbersStore(focusedEvent);
-  const coverRef = useRef<HTMLInputElement>(null);
-
-  return <div>
-    <div className="relative flex h-12 items-center justify-center">
-      <button type="button" onClick={() => useEmbersStore.setState({ sheet: null, draftEvent: null, editingEventId: null })} aria-label="Закрыть" className="absolute left-0 grid h-9 w-9 place-items-center rounded-full bg-white/10"><X size={18} /></button>
-      <h2 className="text-body font-semibold">Настройки события</h2>
-      <button type="button" onClick={saveEventSettings} aria-label="Сохранить" className="absolute right-0 grid h-9 w-9 place-items-center rounded-full bg-[#ff6b00] text-white"><Check size={18} /></button>
-    </div>
-
-    <div className="mt-4 flex flex-col items-center">
-      <input ref={coverRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) void fileToCoverDataUrl(file).then((cover) => updateDraft({ cover })); }} />
-      <button type="button" onClick={() => coverRef.current?.click()} className="relative grid h-20 w-20 place-items-center overflow-hidden rounded-full bg-white/15">
-        {draft.cover ? <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${draft.cover})` }} /> : <ImagePlus size={26} />}
-      </button>
-      <button type="button" onClick={() => coverRef.current?.click()} className="mt-2 text-caption text-[#ff6b00]">{draft.cover ? "Сменить обложку" : "Добавить обложку"}</button>
-    </div>
-
-    <div className="mt-4 overflow-hidden rounded-[20px] bg-[#2c2c2e]">
-      <div className="px-4 py-3">
-        <span className="block text-caption text-white/45">Название</span>
-        <input value={draft.title} onChange={(e) => updateDraft({ title: e.target.value })} placeholder="Название события" className="mt-1 w-full bg-transparent text-body font-semibold outline-none placeholder:text-white/30" />
-      </div>
-      <button type="button" onClick={() => open("datetime")} className="flex min-h-[52px] w-full items-center gap-3 border-t border-white/10 px-4 py-2.5 text-left text-body">
-        <Calendar size={18} className="shrink-0 text-white/50" />
-        <span className="min-w-0 flex-1 truncate">{eventWhen(draft)}</span>
-        <ChevronRight size={18} className="shrink-0 text-white/35" />
-      </button>
-      <button type="button" onClick={() => open("location")} className="flex min-h-[52px] w-full items-center gap-3 border-t border-white/10 px-4 py-2.5 text-left text-body">
-        <MapPin size={18} className="shrink-0 text-white/50" />
-        <span className="min-w-0 flex-1 truncate">{eventPlace(draft)}</span>
-        <ChevronRight size={18} className="shrink-0 text-white/35" />
-      </button>
-    </div>
-
-    <div className="mt-4 overflow-hidden rounded-[20px] bg-[#2c2c2e]">
-      <button type="button" onClick={() => open("files")} className="flex h-[52px] w-full items-center gap-3 px-4 text-left text-body">
-        <FileText size={18} className="shrink-0 text-white/50" />
-        <span className="flex-1">Программа и файлы</span>
-        <span className="text-callout text-white/45">{record.programFiles.length}</span>
-        <ChevronRight size={18} className="text-white/35" />
-      </button>
-      <button type="button" onClick={() => open("locations")} className="flex h-[52px] w-full items-center gap-3 border-t border-white/10 px-4 text-left text-body">
-        <Navigation size={18} className="shrink-0 text-white/50" />
-        <span className="flex-1">Зоны и точки площадки</span>
-        <ChevronRight size={18} className="text-white/35" />
-      </button>
-      <button type="button" onClick={() => open("permissions")} className="flex h-[52px] w-full items-center gap-3 border-t border-white/10 px-4 text-left text-body">
-        <Users size={18} className="shrink-0 text-white/50" />
-        <span className="flex-1">Права доступа команды</span>
-        <ChevronRight size={18} className="text-white/35" />
-      </button>
-    </div>
-
-    <div className="mt-4 overflow-hidden rounded-[20px] bg-[#2c2c2e]">
-      <button type="button" onClick={() => { archiveEvent(record.id); useEmbersStore.setState({ sheet: null, draftEvent: null, editingEventId: null }); }} className="flex h-[52px] w-full items-center px-4 text-left text-body text-white/85">
-        Отправить в архив
-      </button>
-      <button type="button" onClick={() => { deleteEvent(record.id); useEmbersStore.setState({ sheet: null, draftEvent: null, editingEventId: null }); }} className="flex h-[52px] w-full items-center border-t border-white/10 px-4 text-left text-body text-[#ff453a]">
-        Удалить событие
-      </button>
-    </div>
-  </div>;
-}
 
 function DateSheet() {
   const draft = useEmbersStore((s) => s.draftEvent?.details ?? blankDraft);

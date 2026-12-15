@@ -18,7 +18,7 @@ import {
 
 export type Status = "on_site" | "in_transit" | "ready" | "gathering";
 export type Screen = "auth" | "hub" | "create" | "live" | "schedule";
-export type Sheet = null | "join" | "member" | "status" | "datetime" | "location" | "invite" | "account" | "phone" | "files" | "archive" | "locations" | "permissions" | "eventSettings";
+export type Sheet = null | "join" | "member" | "status" | "datetime" | "location" | "invite" | "account" | "phone" | "files" | "archive" | "locations" | "permissions";
 export type ThemePreference = "system" | "light" | "dark";
 export type ScheduleView = "list" | "grid";
 export type { PermissionKey, MemberPermissions };
@@ -216,7 +216,6 @@ type Store = {
   startCreate: () => void;
   openEventSettings: () => void;
   cancelEditEvent: () => void;
-  saveEventSettings: () => void;
   addScheduleBlock: (location: string) => void;
   insertScheduleBlock: (location: string, index: number) => void;
   reorderScheduleBlocks: (blocks: ScheduleBlock[]) => void;

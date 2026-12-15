@@ -559,72 +559,12 @@ function SettingsBody({ page, setPage }: { page: SettingsPage; setPage: (page: S
 }
 
 
-function EventSettingsModal() {
-  const draft = useEmbersStore((s) => s.draftEvent?.details ?? blankDraft);
-  const updateDraft = useEmbersStore((s) => s.updateDraft);
-  const open = useEmbersStore((s) => s.openSheet);
-  const archiveEvent = useEmbersStore((s) => s.archiveEvent);
-  const deleteEvent = useEmbersStore((s) => s.deleteEvent);
-  const setScreen = useEmbersStore((s) => s.setScreen);
-  const record = useEmbersStore(focusedEvent);
-  const coverRef = useRef<HTMLInputElement>(null);
-
-  return <div className="space-y-4">
-    <div className="flex flex-col items-center pt-1">
-      <input ref={coverRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) void fileToCoverDataUrl(file).then((cover) => updateDraft({ cover })); }} />
-      <button type="button" onClick={() => coverRef.current?.click()} className="glass-tint relative grid h-[76px] w-[76px] place-items-center overflow-hidden rounded-full text-ink transition-transform hover:scale-105">
-        {draft.cover ? <span className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${draft.cover})` }} /> : <ImagePlus size={26} />}
-      </button>
-      <button type="button" onClick={() => coverRef.current?.click()} className="mt-2 text-footnote font-medium text-accent">
-        {draft.cover ? "Сменить обложку" : "Добавить обложку"}
-      </button>
-    </div>
-
-    <ListGroup>
-      <div className="px-4 py-3">
-        <label className="block text-footnote text-ink-2">Название события</label>
-        <input
-          value={draft.title}
-          onChange={(e) => updateDraft({ title: e.target.value })}
-          placeholder="Название события"
-          className="mt-1 w-full bg-transparent text-body font-semibold outline-none placeholder:text-ink-3"
-        />
-      </div>
-      <ListRow onClick={() => open("datetime")} value={<span className="truncate text-ink-2">{eventWhen(draft)}</span>}>Дата и время</ListRow>
-      <ListRow onClick={() => open("location")} value={<span className="max-w-[240px] truncate text-ink-2">{eventPlace(draft)}</span>}>Локация</ListRow>
-    </ListGroup>
-
-    <ListGroup>
-      <ListRow onClick={() => open("files")} value={<span className="text-ink-2">{record.programFiles.length}</span>}>Программа и файлы</ListRow>
-      <ListRow onClick={() => open("locations")}>Заготовленные локации</ListRow>
-    </ListGroup>
-
-    <ListGroup>
-      <ListRow onClick={() => { archiveEvent(record.id); useEmbersStore.setState({ sheet: null, draftEvent: null, editingEventId: null }); setScreen("hub"); }} chevron={false}>Отправить в архив</ListRow>
-      <ListRow onClick={() => { deleteEvent(record.id); useEmbersStore.setState({ sheet: null, draftEvent: null, editingEventId: null }); setScreen("hub"); }} chevron={false} danger>Удалить событие</ListRow>
-    </ListGroup>
-  </div>;
-}
-
-const sheetTitles: Partial<Record<Exclude<Sheet, null>, string>> = { join: "Присоединиться", datetime: "Дата и время", location: "Локация", invite: "Команда", files: "Программа", status: "Мой статус", phone: "Номер телефона", account: "Настройки", archive: "Архив", locations: "Заготовленные локации", eventSettings: "Настройки события" };
-const sheetWidths: Partial<Record<Exclude<Sheet, null>, number>> = { location: 820, invite: 560, account: 480, locations: 520, archive: 520, join: 460, status: 460, phone: 420, datetime: 460, files: 480, eventSettings: 500 };
+const sheetTitles: Partial<Record<Exclude<Sheet, null>, string>> = { join: "Присоединиться", datetime: "Дата и время", location: "Локация", invite: "Команда", files: "Программа", status: "Мой статус", phone: "Номер телефона", account: "Настройки", archive: "Архив", locations: "Заготовленные локации" };
+const sheetWidths: Partial<Record<Exclude<Sheet, null>, number>> = { location: 820, invite: 560, account: 480, locations: 520, archive: 520, join: 460, status: 460, phone: 420, datetime: 460, files: 480 };
 
 export function DesktopModals() {
   const sheet = useEmbersStore((s) => s.sheet);
-  const rawClose = useEmbersStore((s) => s.closeSheet);
-  const editingEventId = useEmbersStore((s) => s.editingEventId);
-  const saveEventSettings = useEmbersStore((s) => s.saveEventSettings);
-  const close = () => {
-    if (editingEventId && (shown === "datetime" || shown === "location" || shown === "files" || shown === "locations")) {
-      useEmbersStore.setState({ sheet: "eventSettings" });
-      return;
-    }
-    if (shown === "eventSettings") {
-      useEmbersStore.setState({ sheet: null, draftEvent: null, editingEventId: null });
-      return;
-    }
-    rawClose();
-  };
+  const close = useEmbersStore((s) => s.closeSheet);
   const [page, setPage] = useState<SettingsPage>("root");
   const [shown, setShown] = useState<Exclude<Sheet, null> | null>(null);
   useEffect(() => {
@@ -646,10 +586,9 @@ export function DesktopModals() {
     : shown === "invite" ? <InviteModal />
     : shown === "files" ? <FilesModal />
     : shown === "status" ? <StatusModal />
-    : shown === "eventSettings" ? <EventSettingsModal />
     : shown === "phone" ? <PhoneModal />
     : settingsLike ? <SettingsBody page={page} setPage={setPage} />
     : null;
-  const confirm = shown === "eventSettings" ? saveEventSettings : shown === "datetime" || shown === "location" || shown === "status" || (shown === "account" && page === "root") ? close : undefined;
+  const confirm = shown === "datetime" || shown === "location" || shown === "status" || (shown === "account" && page === "root") ? close : undefined;
   return <Modal open={sheet !== null && sheet !== "member"} onClose={close} title={title} width={(shown && sheetWidths[shown]) ?? 480} done={confirm} back={back} leading={shown === "account" && page === "root" ? "none" : "close"}>{body}</Modal>;
 }

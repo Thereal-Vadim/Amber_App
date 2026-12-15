@@ -93,9 +93,9 @@ function LiveHeader() {
       <Menu trigger={(toggle) => <IconButton label="Ещё" tone="tint" size={44} onClick={toggle}><MoreHorizontal size={18} /></IconButton>} items={[
         ...(canEdit ? [{ label: "Редактировать", onClick: () => openEventSettings() }] : []),
         { label: "Расписание команды", onClick: () => { setView("grid"); openSchedule(firstMember, "live"); } },
-        { label: "Пригласить команду", onClick: () => open("invite") },
+        ...(canEdit ? [{ label: "Пригласить команду", onClick: () => open("invite") }] : []),
         { label: "Программа и файлы", onClick: () => open("files") },
-        { label: "В архив", danger: true, onClick: () => { archiveEvent(record.id); setScreen("hub"); } },
+        ...(canEdit ? [{ label: "В архив", danger: true, onClick: () => { archiveEvent(record.id); setScreen("hub"); } }] : []),
       ]} />
     </div>
     <div className="relative"><DayTimeline /></div>
