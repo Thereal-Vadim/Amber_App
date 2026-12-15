@@ -20,6 +20,9 @@ service cloud.firestore {
       match /devices/{deviceId} {
         allow read, write: if signedIn() && request.auth.uid == uid;
       }
+      match /memberships/{eventId} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
     }
 
     match /eventCodes/{code} {
@@ -49,9 +52,6 @@ service cloud.firestore {
         allow read: if isMember(eventId);
         allow create: if isMember(eventId);
       }
-    }
-    match /{path=**}/members/{uid} {
-      allow read: if signedIn() && (uid == request.auth.uid || resource.data.uid == request.auth.uid);
     }
   }
 }
