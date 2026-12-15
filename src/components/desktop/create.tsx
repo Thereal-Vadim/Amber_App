@@ -26,16 +26,18 @@ export function DesktopCreate() {
   const files = useEmbersStore((s) => s.draftEvent?.programFiles.length ?? 0);
   const updateDraft = useEmbersStore((s) => s.updateDraft);
   const createEvent = useEmbersStore((s) => s.createEvent);
+  const editingEventId = useEmbersStore((s) => s.editingEventId);
+  const cancelEditEvent = useEmbersStore((s) => s.cancelEditEvent);
   const coverRef = useRef<HTMLInputElement>(null);
   const hasMap = Boolean(draft.venue) && draft.lat != null && draft.lng != null;
   const bigField = "w-full resize-none bg-transparent text-center text-[30px] font-bold leading-tight tracking-[-.02em] outline-none placeholder:text-ink-3";
   return <div className="flex h-full flex-col">
     <header className="flex h-14 shrink-0 items-center gap-3">
-      <IconButton label="Закрыть" tone="hero" onClick={() => setScreen("hub")}><Icon name="close" size={16} /></IconButton>
-      <h1 className="text-headline font-semibold">Новое событие</h1>
+      <IconButton label="Закрыть" tone="hero" onClick={() => editingEventId ? cancelEditEvent() : setScreen("hub")}><Icon name="close" size={16} /></IconButton>
+      <h1 className="text-headline font-semibold">{editingEventId ? "Редактирование события" : "Новое событие"}</h1>
       <div className="ml-auto flex gap-2">
-        <Button tone="hero" onClick={shelveDraft}>Черновик</Button>
-        <Button tone="inverse" onClick={createEvent}>Создать</Button>
+        {!editingEventId && <Button tone="hero" onClick={shelveDraft}>Черновик</Button>}
+        <Button tone="inverse" onClick={createEvent}>{editingEventId ? "Сохранить" : "Создать"}</Button>
       </div>
     </header>
     <div className="no-scrollbar mt-2 flex min-h-0 flex-1 gap-6 overflow-y-auto pb-4">

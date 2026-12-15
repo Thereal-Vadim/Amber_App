@@ -608,8 +608,8 @@ function CreateEvent() {
     </div>
     </div>
     </div>
-    <div className="absolute left-5 top-(--chrome-top) z-30"><CircleButton onClick={() => setScreen("hub")} label="Назад" className="backdrop-blur-xl"><X size={20} /></CircleButton></div>
-    <button onClick={createEvent} className="absolute right-5 top-(--chrome-top) z-30 h-11 rounded-full bg-white/20 px-4 text-callout font-semibold backdrop-blur-xl">Создать</button>
+    <div className="absolute left-5 top-(--chrome-top) z-30"><CircleButton onClick={() => useEmbersStore.getState().editingEventId ? useEmbersStore.getState().cancelEditEvent() : setScreen("hub")} label="Назад" className="backdrop-blur-xl"><X size={20} /></CircleButton></div>
+    <button onClick={createEvent} className="absolute right-5 top-(--chrome-top) z-30 h-11 rounded-full bg-white/20 px-4 text-callout font-semibold backdrop-blur-xl">{useEmbersStore((s) => s.editingEventId) ? "Сохранить" : "Создать"}</button>
   </div>;
 }
 

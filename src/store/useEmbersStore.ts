@@ -215,6 +215,7 @@ type Store = {
   createEvent: () => void;
   startCreate: () => void;
   openEventSettings: () => void;
+  cancelEditEvent: () => void;
   saveEventSettings: () => void;
   addScheduleBlock: (location: string) => void;
   insertScheduleBlock: (location: string, index: number) => void;
@@ -740,11 +741,41 @@ export const useEmbersStore = create<Store>((set, get) => ({
   createEvent: () => {
     const draft = get().draftEvent;
     const user = get().currentUser;
+    const editingId = get().editingEventId;
     if (!draft) return;
     if (!eventTitleSchema.safeParse(draft.details.title).success) { set({ notice: "Добавьте название события" }); return; }
     if (!draft.details.date) { set({ notice: "Выберите дату события" }); return; }
     if (!draft.details.venue) { set({ notice: "Выберите локацию" }); return; }
-    set((state) => ({ events: [...state.events, draft], activeEventId: draft.id, draftEvent: null, screen: "hub", sheet: null }));
+    if (editingId) {
+      set((state) => ({
+        events: state.events.map((ev) => ev.id === editingId ? {
+          ...ev,
+          details: draft.details,
+          team: draft.team,
+          memberRoles: draft.memberRoles,
+          openRoles: draft.openRoles,
+          programFiles: draft.programFiles,
+        } : ev),
+        activeEventId: editingId,
+        draftEvent: null,
+        editingEventId: null,
+        screen: "live",
+        sheet: null,
+      }));
+      if (remoteEnabled(get())) {
+        void pushEventFields(editingId, {
+          details: draft.details,
+          team: draft.team,
+          memberRoles: draft.memberRoles,
+          openRoles: draft.openRoles,
+          programFiles: draft.programFiles,
+        }).catch((error) => {
+          set({ notice: error instanceof Error ? error.message : "Не удалось обновить событие" });
+        });
+      }
+      return;
+    }
+    set((state) => ({ events: [...state.events, draft], activeEventId: draft.id, draftEvent: null, editingEventId: null, screen: "hub", sheet: null }));
     if (user) {
       void createEventRemote(user, draft).catch((error) => {
         set({ notice: error instanceof Error ? error.message : "Не удалось сохранить событие" });
