@@ -45,7 +45,7 @@ service cloud.firestore {
 
       match /schedules/{memberId} {
         allow read: if isMember(eventId);
-        allow create: if signedIn() && (request.auth.uid == memberId || getAfter(/databases/$(database)/documents/events/$(eventId)).data.ownerId == request.auth.uid || can(eventId, 'editSchedule'));
+        allow create: if signedIn() && (request.auth.uid == memberId || can(eventId, 'editSchedule'));
         allow update, delete: if can(eventId, 'editSchedule');
       }
 

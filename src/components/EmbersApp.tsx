@@ -41,6 +41,15 @@ export const timezones = ["Москва", "Калининград", "Самар�
 const emptyBlocks: ScheduleBlock[] = [];
 const emptyFiles: ProgramFile[] = [];
 
+export function extractInviteCode(raw: string) {
+  const text = raw.trim();
+  const byPath = text.match(/(?:\/join\/|code=)([A-Za-z0-9]{6})/i);
+  if (byPath) return byPath[1].toUpperCase();
+  if (/^https?:\/\//i.test(text) || text.includes(".")) return "";
+  const plain = text.toUpperCase().match(/\b[A-Z0-9]{6}\b/);
+  return plain ? plain[0] : "";
+}
+
 export function buildInviteUrl(code: string) {
   if (typeof window !== "undefined" && window.location?.origin) return `${window.location.origin}/join/${code}`;
   return `https://amber.app/join/${code}`;
@@ -1263,8 +1272,8 @@ function JoinSheet() {
   const previewSub = localEvent ? `Пригласил ${localEvent.organizer.name} · ${localEvent.team.length} в команде` : remotePreview ? `Пригласил ${remotePreview.ownerName}` : undefined;
   const pasteLink = async () => {
     const text = await navigator.clipboard.readText().catch(() => "");
-    const found = text.toUpperCase().match(/[A-Z0-9]{6}/);
-    if (found) setCode(found[0]);
+    const found = extractInviteCode(text);
+    if (found) setCode(found);
   };
   return <div data-node-id="2:273"><SheetHeader title="Присоединиться" onDone={() => join()} /><p className="ml-5 mt-2 text-caption text-white/50">КОД ПРИГЛАШЕНИЯ</p>
     <div className="relative mt-2">
@@ -1275,7 +1284,9 @@ function JoinSheet() {
     <div className="mt-4 overflow-hidden rounded-[20px] bg-[#2c2c2e]"><button onClick={pasteLink} className="flex h-[52px] w-full items-center gap-3 px-4 text-body"><Asset src="/figma-link.svg" className="h-[22px] w-[22px]" />Вставить ссылку<ChevronRight className="ml-auto text-white/40" size={18} /></button><button onClick={() => setScanning((value) => !value)} className="flex h-[52px] w-full items-center gap-3 border-t border-white/15 px-4 text-body"><Asset src="/figma-qr.svg" className="h-[22px] w-[22px]" />{scanning ? "Закрыть камеру" : "Сканировать QR-код"}<ChevronRight className="ml-auto text-white/40" size={18} /></button></div>
     {scanning && <div className="mt-3 overflow-hidden rounded-[20px]"><QrScanner onCode={onCode} /></div>}
     <p className="ml-5 mt-5 text-caption text-white/50">ПРЕДПРОСМОТР</p>
-    <div className="mt-2 rounded-[20px] bg-[#2c2c2e] p-4"><div className="flex items-center gap-3"><span className="h-14 w-14 rounded-[14px] bg-gradient-to-b from-[#ff8a1f] via-[#d2321c] to-[#3b0b22]" /><div><b className="text-body">{previewTitle ?? "Код ещё не совпал"}</b><p className="text-caption text-white/50">{previewSub ?? "Введите код события"}</p></div></div><div className="my-4 h-px bg-white/15" /><b className="text-callout">Выберите свою роль</b><div className="mt-3 flex flex-wrap gap-2">{["Свет","Звук","Видео","Фото","Продюсер","Площадка","Техник"].map((item) => <button key={item} onClick={() => setRole(item)} className={cn("h-9 rounded-full px-3.5 text-callout", role === item ? "bg-[#ff6b00]" : "bg-white/10")}>{item}</button>)}</div></div>
+    <div className="mt-2 rounded-[20px] bg-[#2c2c2e] p-4"><div className="flex items-center gap-3"><span className="h-14 w-14 rounded-[14px] bg-gradient-to-b from-[#ff8a1f] via-[#d2321c] to-[#3b0b22]" /><div><b className="text-body">{previewTitle ?? "Код ещё не совпал"}</b><p className="text-caption text-white/50">{previewSub ?? "Введите код события"}</p></div></div><div className="my-4 h-px bg-white/15" /><b className="text-callout">Ваша роль</b>
+      <input value={role} onChange={(e) => setRole(e.target.value)} placeholder="Введите роль или выберите ниже" className="mt-2.5 h-11 w-full rounded-xl bg-white/10 px-3.5 text-callout text-white outline-none placeholder:text-white/40 focus:ring-2 focus:ring-[#ff6b00]" />
+      <div className="mt-2.5 flex flex-wrap gap-2">{["Свет","Звук","Видео","Фото","Продюсер","Площадка","Техник"].map((item) => <button key={item} onClick={() => setRole(item)} className={cn("h-9 rounded-full px-3.5 text-callout", role === item ? "bg-[#ff6b00]" : "bg-white/10")}>{item}</button>)}</div></div>
     <button onClick={() => join()} className="mt-5 h-[54px] w-full rounded-full bg-[#ff6b00] text-body font-semibold">Присоединиться</button>
   </div>;
 }

@@ -13,7 +13,7 @@ import {
 import { notificationPermission, requestNotificationPermission, showNotification } from "@/notifications";
 import {
   type MapPlace, LocationMark, QrScanner, TrackingMap, accountEmail, cn, knownPlaces, locationIconLabel, locationIconMap, roleSuggestions, ruDays,
-  buildInviteUrl, shareInvite, shareResult, startDictation, timezones, useClock,
+  buildInviteUrl, extractInviteCode, shareInvite, shareResult, startDictation, timezones, useClock,
 } from "../EmbersApp";
 import { permissionKeys, permissionLabels, type MemberPermissions } from "@/lib/permissions";
 import { signOutUser } from "@/lib/auth";
