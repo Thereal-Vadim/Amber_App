@@ -750,9 +750,6 @@ export const useEmbersStore = create<Store>((set, get) => ({
         events: state.events.map((ev) => ev.id === editingId ? {
           ...ev,
           details: draft.details,
-          team: draft.team,
-          memberRoles: draft.memberRoles,
-          openRoles: draft.openRoles,
           programFiles: draft.programFiles,
         } : ev),
         activeEventId: editingId,
@@ -764,9 +761,6 @@ export const useEmbersStore = create<Store>((set, get) => ({
       if (remoteEnabled(get())) {
         void pushEventFields(editingId, {
           details: draft.details,
-          team: draft.team,
-          memberRoles: draft.memberRoles,
-          openRoles: draft.openRoles,
           programFiles: draft.programFiles,
         }).catch((error) => {
           set({ notice: error instanceof Error ? error.message : "Не удалось обновить событие" });

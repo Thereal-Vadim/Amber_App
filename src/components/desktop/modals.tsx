@@ -1,9 +1,8 @@
 "use client";
 
-import { fileToCoverDataUrl } from "@/lib/imageDataUrl";
 import { detectSystemTimezone, formatTimezoneLabel, getAllWorldTimezones, normalizeTimezoneId } from "@/lib/timezones";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, FileText, ImagePlus, Mic, Plus, Search, Trash2, X } from "lucide-react";
+import { Check, FileText, Mic, Plus, Search, Trash2, X } from "lucide-react";
 import {
   type LocationIcon, type Sheet, type Status, type ThemePreference, archiveDaysLeft, blankDraft, eventPhase, eventPlace, eventWhen, focusedEvent,
   formatDateLabel, isOnBoard, locationIconNames, presetColors, statusMeta, useEmbersStore,

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { MoreHorizontal, Plus } from "lucide-react";
-import { type Member, type ScheduleBlock, type Status, eventPhase, eventPlace, focusedEvent, statusMeta, useEmbersStore, viewerCan,
+import { type Member, type ScheduleBlock, type Status, eventPhase, eventPlace, focusedEvent, statusMeta, useEmbersStore,
 } from "@/store/useEmbersStore";
 import { TrackingMap, clockLabel, cn, formatDistance, metersBetween, minutesOf, scheduleRanges, shareInvite, shareResult, spring, splitRange, useClock, useMyLocation } from "../EmbersApp";
 import { Avatar, Button, Chip, Icon, IconButton, Panel, PhaseBadge, SectionLabel, StatusPill } from "./ui";
