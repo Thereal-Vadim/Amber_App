@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { MoreHorizontal, Plus } from "lucide-react";
-import { type Member, type ScheduleBlock, type Status, eventPhase, eventPlace, focusedEvent, statusMeta, useEmbersStore } from "@/store/useEmbersStore";
+import { type Member, type ScheduleBlock, type Status, eventPhase, eventPlace, focusedEvent, statusMeta, useEmbersStore, viewerCan,
+} from "@/store/useEmbersStore";
 import { TrackingMap, clockLabel, cn, formatDistance, metersBetween, minutesOf, scheduleRanges, shareInvite, shareResult, spring, splitRange, useClock, useMyLocation } from "../EmbersApp";
 import { Avatar, Button, Chip, Icon, IconButton, Panel, PhaseBadge, SectionLabel, StatusPill } from "./ui";
 
@@ -73,9 +74,13 @@ function LiveHeader() {
   const setScreen = useEmbersStore((s) => s.setScreen);
   const event = record.details;
   const firstMember = record.team[0]?.id ?? record.organizer.id;
-  return <section className="relative shrink-0 overflow-hidden rounded-panel p-6 pb-5 text-white shadow-[0_24px_60px_rgba(0,0,0,.25)]" style={{ background: "linear-gradient(180deg, #ff6b00 0%, #c42a1a 42%, #3b0b22 82%, #1a0710 100%)" }}>
-    {event.cover && <span className="absolute inset-0 bg-cover bg-center opacity-40" style={{ backgroundImage: `url(${event.cover})` }} />}
-    <div className="relative flex items-start gap-4">
+  const openEventSettings = useEmbersStore((s) => s.openEventSettings);
+  const canEdit = viewerCan(record, "editEvent");
+  return <section className="relative z-20 shrink-0 rounded-panel p-6 pb-5 text-white shadow-[0_24px_60px_rgba(0,0,0,.25)]">
+    <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-panel" style={{ background: "linear-gradient(180deg, #ff6b00 0%, #c42a1a 42%, #3b0b22 82%, #1a0710 100%)" }}>
+      {event.cover && <span className="absolute inset-0 bg-cover bg-center opacity-40" style={{ backgroundImage: `url(${event.cover})` }} />}
+    </span>
+    <div className="relative z-10 flex items-start gap-4">
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-3">
           <h1 className="truncate text-[30px] font-extrabold leading-tight tracking-[-.02em]">{event.title || "Без названия"}</h1>
@@ -85,6 +90,7 @@ function LiveHeader() {
       </div>
       <Button tone="tint" onClick={() => { void shareInvite(event.title, record.code).then(shareResult); }}><Icon name="share" size={16} />Поделиться</Button>
       <Menu trigger={(toggle) => <IconButton label="Ещё" tone="tint" size={44} onClick={toggle}><MoreHorizontal size={18} /></IconButton>} items={[
+        ...(canEdit ? [{ label: "Редактировать", onClick: () => openEventSettings() }] : []),
         { label: "Расписание команды", onClick: () => { setView("grid"); openSchedule(firstMember, "live"); } },
         { label: "Пригласить команду", onClick: () => open("invite") },
         { label: "Программа и файлы", onClick: () => open("files") },
