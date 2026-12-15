@@ -39,6 +39,11 @@ export function FirebaseBridge() {
       store.setCurrentUser(profile);
       store.setAuthReady(true);
       if (store.screen === "auth") store.setScreen("hub");
+      const pendingCode = typeof window !== "undefined" ? window.sessionStorage.getItem("amber_pending_join_code") : null;
+      if (pendingCode) {
+        window.sessionStorage.removeItem("amber_pending_join_code");
+        void useEmbersStore.getState().joinEventRemote(pendingCode);
+      }
 
       stopMemberships = subscribeUserMemberships(user.uid, (ids) => {
         eventUnsubs.current.forEach((stop) => stop());

@@ -704,9 +704,10 @@ export const useEmbersStore = create<Store>((set, get) => ({
       void get().joinEventRemote(value);
       return true;
     }
+    if (typeof window !== "undefined") window.sessionStorage.setItem("amber_pending_join_code", value);
     const found = get().events.find((event) => event.code === value);
     if (!found) {
-      set({ joinError: "Событие с таким кодом не найдено" });
+      set({ joinCode: value, joinError: "Войдите в аккаунт — после входа сразу откроем событие " + value });
       return false;
     }
     set({ joined: true, joinError: "", sheet: null, screen: "live", activeEventId: found.id });
@@ -720,7 +721,8 @@ export const useEmbersStore = create<Store>((set, get) => ({
       return false;
     }
     if (!state.currentUser) {
-      set({ joinError: "Сначала войдите в аккаунт" });
+      if (typeof window !== "undefined") window.sessionStorage.setItem("amber_pending_join_code", value);
+      set({ joinCode: value, joinError: "Войдите в аккаунт — мы сразу откроем событие по коду " + value });
       return false;
     }
     set({ authBusy: true, joinError: "" });
@@ -740,21 +742,40 @@ export const useEmbersStore = create<Store>((set, get) => ({
   updateDraft: (patch) => set((state) => state.draftEvent ? { draftEvent: { ...state.draftEvent, details: { ...state.draftEvent.details, ...patch } } } : state),
   toggleAllDay: () => set((state) => state.draftEvent ? { draftEvent: { ...state.draftEvent, details: { ...state.draftEvent.details, allDay: !state.draftEvent.details.allDay } } } : state),
   editingEventId: null,
-  openEventSettings: () => set((state) => {
+  openEventSettings: () => {
+    const state = get();
     const record = focusedEvent(state);
-    return {
+    const uid = state.currentUser?.uid;
+    const lock = record.editingLock;
+    if (lock && lock.uid !== uid && lock.expiresAt > Date.now()) {
+      set({ notice: `Сейчас событие редактирует ${lock.name}` });
+      return;
+    }
+    const nextLock = uid ? { uid, name: state.currentUser?.name || "Организатор", expiresAt: Date.now() + 10 * 60 * 1000 } : null;
+    set({
       editingEventId: record.id,
       draftEvent: structuredClone(record),
       sheet: null,
       screen: "create",
-    };
-  }),
-  cancelEditEvent: () => set({
-    editingEventId: null,
-    draftEvent: null,
-    sheet: null,
-    screen: "live",
-  }),
+    });
+    if (uid && remoteEnabled(get())) {
+      void pushEventFields(record.id, { editingLock: nextLock }).catch(() => undefined);
+    }
+  },
+  cancelEditEvent: () => {
+    const state = get();
+    const editingId = state.editingEventId;
+    const uid = state.currentUser?.uid;
+    set({
+      editingEventId: null,
+      draftEvent: null,
+      sheet: null,
+      screen: "live",
+    });
+    if (editingId && uid && remoteEnabled(get())) {
+      void pushEventFields(editingId, { editingLock: null }).catch(() => undefined);
+    }
+  },
   createEvent: () => {
     const draft = get().draftEvent;
     const user = get().currentUser;
@@ -780,6 +801,7 @@ export const useEmbersStore = create<Store>((set, get) => ({
         void pushEventFields(editingId, {
           details: draft.details,
           programFiles: draft.programFiles,
+          editingLock: null,
         }).catch((error) => {
           set({ notice: error instanceof Error ? error.message : "Не удалось обновить событие" });
         });
@@ -788,7 +810,11 @@ export const useEmbersStore = create<Store>((set, get) => ({
     }
     set((state) => ({ events: [...state.events, draft], activeEventId: draft.id, draftEvent: null, editingEventId: null, screen: "hub", sheet: null }));
     if (user) {
-      void createEventRemote(user, draft).catch((error) => {
+      void createEventRemote(user, draft).then((assignedCode) => {
+        if (assignedCode !== draft.code) {
+          set((state) => ({ events: state.events.map((ev) => ev.id === draft.id ? { ...ev, code: assignedCode } : ev) }));
+        }
+      }).catch((error) => {
         set({ notice: error instanceof Error ? error.message : "Не удалось сохранить событие" });
       });
     }

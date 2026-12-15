@@ -78,6 +78,7 @@ function LiveHeader() {
   const openEventSettings = useEmbersStore((s) => s.openEventSettings);
   const uid = useEmbersStore((s) => s.currentUser?.uid);
   const canEdit = !uid || record.organizer.id === uid;
+  const lockedByOther = Boolean(record.editingLock && record.editingLock.uid !== uid && record.editingLock.expiresAt > now);
   return <section className="relative z-20 shrink-0 rounded-panel p-6 pb-5 text-white shadow-[0_24px_60px_rgba(0,0,0,.25)]">
     <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-panel" style={{ background: "linear-gradient(180deg, #ff6b00 0%, #c42a1a 42%, #3b0b22 82%, #1a0710 100%)" }}>
       {event.cover && <span className="absolute inset-0 bg-cover bg-center opacity-40" style={{ backgroundImage: `url(${event.cover})` }} />}
@@ -87,12 +88,13 @@ function LiveHeader() {
         <div className="flex items-center gap-3">
           <h1 className="truncate text-[30px] font-extrabold leading-tight tracking-[-.02em]">{event.title || "Без названия"}</h1>
           <PhaseBadge phase={eventPhase(event, now)} />
+          {lockedByOther && record.editingLock && <span className="rounded-full bg-black/35 px-3 py-1 text-footnote font-semibold text-amber-200 backdrop-blur-md">Редактирует {record.editingLock.name}…</span>}
         </div>
         <p className="mt-1 truncate text-caption text-white/80">{[event.dateLabel, eventPlace(event)].filter(Boolean).join(" · ")}</p>
       </div>
       <Button tone="tint" onClick={() => { void shareInvite(event.title, record.code).then(shareResult); }}><Icon name="share" size={16} />Поделиться</Button>
       <Menu trigger={(toggle) => <IconButton label="Ещё" tone="tint" size={44} onClick={toggle}><MoreHorizontal size={18} /></IconButton>} items={[
-        ...(canEdit ? [{ label: "Редактировать", onClick: () => openEventSettings() }] : []),
+        ...(canEdit && !lockedByOther ? [{ label: "Редактировать", onClick: () => openEventSettings() }] : []),
         { label: "Расписание команды", onClick: () => { setView("grid"); openSchedule(firstMember, "live"); } },
         ...(canEdit ? [{ label: "Пригласить команду", onClick: () => open("invite") }] : []),
         { label: "Программа и файлы", onClick: () => open("files") },

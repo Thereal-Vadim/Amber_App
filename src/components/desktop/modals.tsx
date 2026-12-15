@@ -1,6 +1,7 @@
 "use client";
 
 import { fileToPdfDataUrl } from "@/lib/pdfDataUrl";
+import { InviteQr } from "@/components/InviteQr";
 import { detectSystemTimezone, formatTimezoneLabel, getAllWorldTimezones, normalizeTimezoneId } from "@/lib/timezones";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, FileText, Mic, Plus, Search, Trash2, X } from "lucide-react";
@@ -11,7 +12,7 @@ import {
 import { notificationPermission, requestNotificationPermission, showNotification } from "@/notifications";
 import {
   type MapPlace, LocationMark, QrScanner, TrackingMap, accountEmail, cn, knownPlaces, locationIconLabel, locationIconMap, roleSuggestions, ruDays,
-  shareInvite, shareResult, startDictation, timezones, useClock,
+  buildInviteUrl, shareInvite, shareResult, startDictation, timezones, useClock,
 } from "../EmbersApp";
 import { permissionKeys, permissionLabels, type MemberPermissions } from "@/lib/permissions";
 import { signOutUser } from "@/lib/auth";
@@ -245,7 +246,8 @@ function InviteModal() {
   const [personRole, setPersonRole] = useState("");
   const [roleName, setRoleName] = useState("");
   const [rightsFor, setRightsFor] = useState<string | null>(null);
-  const link = `amber.app/j/${record.code}`;
+  const fullLink = buildInviteUrl(record.code);
+  const link = fullLink.replace(/^https?:\/\//, "");
   const savePerson = () => {
     const before = record.team.length;
     addTeamMember(personName, personRole);
@@ -254,14 +256,14 @@ function InviteModal() {
   const schedule = (id: string) => { setView("list"); openSchedule(id, "invite"); };
   return <>
     <div className="flex items-center gap-5 rounded-card bg-raised p-4">
-      <span className="grid h-[104px] w-[104px] shrink-0 place-items-center rounded-[18px] bg-white"><Icon name="qr-large" size={76} className="text-black" /></span>
+      <span className="grid h-[104px] w-[104px] shrink-0 place-items-center rounded-[18px] bg-white p-1.5"><InviteQr url={fullLink} size={92} /></span>
       <div className="min-w-0">
         <b className="text-body font-bold">Пригласите команду</b>
         <p className="mt-1 truncate text-callout text-accent">{link}</p>
         <p className="text-footnote text-ink-2">Код: {record.code}</p>
         <div className="mt-3 flex gap-2">
           <Button tone="primary" size="sm" onClick={() => { void shareInvite(record.details.title || "Событие", record.code).then(shareResult); }}><Icon name="share" size={14} />Поделиться</Button>
-          <Button size="sm" onClick={() => { void navigator.clipboard.writeText(`https://${link}`).then(() => setNotice("Ссылка скопирована"), () => setNotice("Не удалось скопировать")); }}><Icon name="link" size={14} />Копировать</Button>
+          <Button size="sm" onClick={() => { void navigator.clipboard.writeText(fullLink).then(() => setNotice("Ссылка скопирована"), () => setNotice("Не удалось скопировать")); }}><Icon name="link" size={14} />Копировать</Button>
         </div>
       </div>
     </div>

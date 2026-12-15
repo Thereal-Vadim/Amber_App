@@ -8,6 +8,7 @@ import {
   getDocs,
   onSnapshot,
   query,
+  runTransaction,
   setDoc,
   updateDoc,
   where,
@@ -26,6 +27,12 @@ export type MemberDoc = Member & {
   myStatus?: Status;
 };
 
+export type EditingLock = {
+  uid: string;
+  name: string;
+  expiresAt: number;
+};
+
 export type EventDoc = {
   ownerId: string;
   code: string;
@@ -35,6 +42,7 @@ export type EventDoc = {
   locationGroups: LocationGroup[];
   archivedAt: number | null;
   boardPinned?: boolean;
+  editingLock?: EditingLock | null;
   updatedAt: number;
 };
 
@@ -76,6 +84,7 @@ export function eventToRecord(
     shareLocation: me?.shareLocation ?? true,
     archivedAt: data.archivedAt ?? null,
     boardPinned: data.boardPinned,
+    editingLock: data.editingLock ?? null,
     organizer: owner
       ? { id: owner.id, initials: owner.initials, name: owner.name, role: owner.role, color: owner.color, status: owner.status, spot: owner.spot, currentTask: owner.currentTask, next: owner.next, phone: owner.phone, coords: owner.coords }
       : {
@@ -114,61 +123,88 @@ export function ownerMemberFromProfile(profile: AuthProfile): MemberDoc {
   };
 }
 
+function randomSixCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let out = "";
+  for (let i = 0; i < 6; i += 1) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+
 export async function createEventRemote(profile: AuthProfile, record: EventRecord) {
   const db = dbOrThrow();
-  const batch = writeBatch(db);
-  const eventRef = doc(db, "events", record.id);
   const member = ownerMemberFromProfile(profile);
-  batch.set(eventRef, {
-    ownerId: profile.uid,
-    code: record.code,
-    details: record.details,
-    openRoles: record.openRoles,
-    programFiles: record.programFiles,
-    locationGroups: record.locationGroups,
-    archivedAt: null,
-    boardPinned: false,
-    updatedAt: Date.now(),
-  } satisfies EventDoc);
-  batch.set(doc(db, "events", record.id, "members", profile.uid), member);
-  batch.set(doc(db, "events", record.id, "schedules", profile.uid), { blocks: record.schedules[profile.uid] ?? [] });
-  batch.set(doc(db, "eventCodes", record.code), { eventId: record.id, title: record.details.title, ownerName: profile.name });
-  batch.set(doc(db, "users", profile.uid, "memberships", record.id), { eventId: record.id, code: record.code, role: "Организатор", joinedAt: Date.now() });
-  await batch.commit();
+  let code = record.code;
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const codeSnap = await getDoc(doc(db, "eventCodes", code));
+    if (!codeSnap.exists()) break;
+    code = randomSixCode();
+  }
+  await runTransaction(db, async (tx) => {
+    const codeRef = doc(db, "eventCodes", code);
+    const codeSnap = await tx.get(codeRef);
+    if (codeSnap.exists()) throw new Error("Код приглашения занят, попробуйте ещё раз");
+    const eventRef = doc(db, "events", record.id);
+    tx.set(eventRef, {
+      ownerId: profile.uid,
+      code,
+      details: record.details,
+      openRoles: record.openRoles,
+      programFiles: record.programFiles,
+      locationGroups: record.locationGroups,
+      archivedAt: null,
+      boardPinned: false,
+      editingLock: null,
+      updatedAt: Date.now(),
+    } satisfies EventDoc);
+    tx.set(doc(db, "events", record.id, "members", profile.uid), member);
+    tx.set(doc(db, "events", record.id, "schedules", profile.uid), { blocks: record.schedules[profile.uid] ?? [] });
+    tx.set(codeRef, { eventId: record.id, title: record.details.title, ownerName: profile.name });
+    tx.set(doc(db, "users", profile.uid, "memberships", record.id), { eventId: record.id, code, role: "Организатор", joinedAt: Date.now() });
+  });
+  return code;
 }
 
 export async function joinEventByCode(profile: AuthProfile, code: string, role: string) {
   const db = dbOrThrow();
-  const codeSnap = await getDoc(doc(db, "eventCodes", code));
-  if (!codeSnap.exists()) return { ok: false as const, error: "Событие с таким кодом не найдено" };
-  const eventId = codeSnap.data().eventId as string;
-  const existing = await getDoc(doc(db, "events", eventId, "members", profile.uid));
-  if (existing.exists()) return { ok: true as const, eventId };
   const job = role.trim() || "Участник";
-  const member: MemberDoc = {
-    id: profile.uid,
-    initials: profile.initials,
-    name: profile.name,
-    role: job,
-    color: ["#3B82F6", "#06B6D4", "#EF4444", "#10B981", "#8B5CF6", "#F59E0B"][Math.floor(Math.random() * 6)],
-    status: "gathering",
-    spot: "Ещё не на площадке",
-    currentTask: "ожидает",
-    next: "Расписание не задано",
-    phone: profile.phone,
-    coords: { x: 30 + Math.random() * 40, y: 30 + Math.random() * 40 },
-    isOwner: false,
-    permissions: noPermissions(),
-    shareLocation: true,
-    myStatus: "gathering",
-  };
-  const batch = writeBatch(db);
-  batch.set(doc(db, "events", eventId, "members", profile.uid), member);
-  batch.set(doc(db, "events", eventId, "schedules", profile.uid), { blocks: [] });
-  batch.set(doc(db, "users", profile.uid, "memberships", eventId), { eventId, code, role: job, joinedAt: Date.now() });
-  await batch.commit();
-  await postActivity(eventId, profile.uid, "team", `В команду добавлен ${profile.name}`);
-  return { ok: true as const, eventId };
+  const result = await runTransaction(db, async (tx) => {
+    const codeSnap = await tx.get(doc(db, "eventCodes", code));
+    if (!codeSnap.exists()) return { ok: false as const, error: "Событие с таким кодом не найдено" };
+    const eventId = codeSnap.data().eventId as string;
+    const eventSnap = await tx.get(doc(db, "events", eventId));
+    if (!eventSnap.exists()) return { ok: false as const, error: "Событие было удалено организатором" };
+    const memberRef = doc(db, "events", eventId, "members", profile.uid);
+    const existing = await tx.get(memberRef);
+    if (existing.exists()) {
+      tx.set(doc(db, "users", profile.uid, "memberships", eventId), { eventId, code, role: existing.data().role ?? job, joinedAt: Date.now() }, { merge: true });
+      return { ok: true as const, eventId, alreadyMember: true };
+    }
+    const member: MemberDoc = {
+      id: profile.uid,
+      initials: profile.initials,
+      name: profile.name,
+      role: job,
+      color: ["#3B82F6", "#06B6D4", "#EF4444", "#10B981", "#8B5CF6", "#F59E0B"][Math.floor(Math.random() * 6)],
+      status: "gathering",
+      spot: "Ещё не на площадке",
+      currentTask: "ожидает",
+      next: "Расписание не задано",
+      phone: profile.phone,
+      coords: { x: 30 + Math.random() * 40, y: 30 + Math.random() * 40 },
+      isOwner: false,
+      permissions: noPermissions(),
+      shareLocation: true,
+      myStatus: "gathering",
+    };
+    tx.set(memberRef, member);
+    tx.set(doc(db, "events", eventId, "schedules", profile.uid), { blocks: [] });
+    tx.set(doc(db, "users", profile.uid, "memberships", eventId), { eventId, code, role: job, joinedAt: Date.now() });
+    return { ok: true as const, eventId, alreadyMember: false };
+  });
+  if (result.ok && !result.alreadyMember) {
+    await postActivity(result.eventId, profile.uid, "team", `В команду добавлен ${profile.name}`);
+  }
+  return result;
 }
 
 export async function loadUserEventIds(uid: string) {

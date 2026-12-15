@@ -3,6 +3,7 @@
 import { detectSystemTimezone, formatTimezoneLabel, getAllWorldTimezones, normalizeTimezoneId } from "@/lib/timezones";
 import { fileToCoverDataUrl } from "@/lib/imageDataUrl";
 import { fileToPdfDataUrl } from "@/lib/pdfDataUrl";
+import { InviteQr } from "@/components/InviteQr";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
@@ -39,8 +40,13 @@ export const timezones = ["Москва", "Калининград", "Самар�
 const emptyBlocks: ScheduleBlock[] = [];
 const emptyFiles: ProgramFile[] = [];
 
+export function buildInviteUrl(code: string) {
+  if (typeof window !== "undefined" && window.location?.origin) return `${window.location.origin}/join/${code}`;
+  return `https://amber.app/join/${code}`;
+}
+
 export async function shareInvite(title: string, code: string) {
-  const url = `https://amber.app/j/${code}`;
+  const url = buildInviteUrl(code);
   if (navigator.share) {
     try {
       await navigator.share({ title, url });
@@ -1391,7 +1397,7 @@ function InviteSheet() {
   };
   return <div data-node-id="2:511">
     <SheetHeader title="Команда" />
-    <div className="mt-2 flex h-[150px] items-center gap-4 rounded-[20px] bg-[#2c2c2e] p-4"><span className="grid h-24 w-24 place-items-center rounded-2xl bg-white"><Asset src="/figma-qr-large.svg" className="h-[76px] w-[76px]" /></span><div><b className="text-body">Пригласите команду</b><p className="text-callout text-[#ff6b00]">amber.app/j/{record.code}</p><p className="text-caption text-white/50">Код: {record.code}</p>{canInvite && <button onClick={() => { void shareInvite(event.title || "Событие", record.code).then(shareResult); }} className="mt-3 flex h-9 items-center gap-2 rounded-full bg-[#ff6b00] px-3.5 text-callout font-semibold"><Share2 size={16} />Поделиться</button>}</div></div>
+    <div className="mt-2 flex h-[150px] items-center gap-4 rounded-[20px] bg-[#2c2c2e] p-4"><span className="grid h-24 w-24 place-items-center rounded-2xl bg-white p-1.5"><InviteQr url={buildInviteUrl(record.code)} size={84} /></span><div><b className="text-body">Пригласите команду</b><p className="text-callout text-[#ff6b00]">/join/{record.code}</p><p className="text-caption text-white/50">Код: {record.code}</p>{canInvite && <button onClick={() => { void shareInvite(event.title || "Событие", record.code).then(shareResult); }} className="mt-3 flex h-9 items-center gap-2 rounded-full bg-[#ff6b00] px-3.5 text-callout font-semibold"><Share2 size={16} />Поделиться</button>}</div></div>
     <p className="ml-5 mt-5 text-caption text-white/50">УЧАСТНИКИ · {team.length + 1 + openRoles.length}</p>
     <div className="mt-2 overflow-hidden rounded-[20px] bg-[#2c2c2e]">
       <button onClick={() => openSchedule(organizer.id)} className="flex h-[60px] w-full items-center gap-3 px-4 text-left"><span style={{ background: organizer.color }} className="grid h-10 w-10 place-items-center rounded-full text-callout font-semibold">{organizer.initials}</span><div className="flex-1"><p>{organizer.name} <Crown size={13} className="inline text-[#ff6b00]" /></p><small className="text-white/50">{roles[organizer.id] ?? "Организатор"}</small></div><ChevronRight size={18} className="text-white/40" /></button>
