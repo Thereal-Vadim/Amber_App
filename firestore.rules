@@ -50,5 +50,8 @@ service cloud.firestore {
         allow create: if isMember(eventId);
       }
     }
+    match /{path=**}/members/{uid} {
+      allow read: if signedIn() && (uid == request.auth.uid || resource.data.uid == request.auth.uid);
+    }
   }
 }
