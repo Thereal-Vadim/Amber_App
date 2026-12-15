@@ -424,7 +424,7 @@ export function viewerCan(state: Pick<Store, "currentUser"> & { event: EventReco
 
 type FocusState = Pick<Store, "screen" | "scheduleOrigin" | "draftEvent" | "events" | "activeEventId">;
 
-export function focusedEvent(state: FocusState) {
+function computeFocusedEvent(state: FocusState) {
   const editing = Boolean(state.draftEvent) && (state.screen === "create" || (state.screen === "schedule" && state.scheduleOrigin === "invite"));
   if (editing && state.draftEvent) return state.draftEvent;
   return state.events.find((event) => event.id === state.activeEventId) ?? state.events[0] ?? blankRecord("------", null);
@@ -877,3 +877,12 @@ export const useEmbersStore = create<Store>((set, get) => ({
   }),
   setAccountPref: (key, value) => set((state) => ({ accountPrefs: { ...state.accountPrefs, [key]: value } })),
 }));
+
+let _lastEvents: unknown, _lastId: unknown, _lastFocus: ReturnType<typeof computeFocusedEvent>;
+export function focusedEvent(s: Parameters<typeof computeFocusedEvent>[0]) {
+  if (s.events === _lastEvents && s.activeEventId === _lastId && _lastFocus) return _lastFocus;
+  _lastEvents = s.events;
+  _lastId = s.activeEventId;
+  _lastFocus = computeFocusedEvent(s);
+  return _lastFocus;
+}
