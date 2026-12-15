@@ -1224,7 +1224,8 @@ export function QrScanner({ onCode }: { onCode: (code: string) => void }) {
       canvas.height = video.videoHeight;
       context.drawImage(video, 0, 0);
       const image = context.getImageData(0, 0, canvas.width, canvas.height);
-      const code = jsQR(image.data, image.width, image.height)?.data.toUpperCase().match(/[A-Z0-9]{6}/)?.[0];
+      const scanned = jsQR(image.data, image.width, image.height)?.data;
+      const code = scanned ? extractInviteCode(scanned) : "";
       if (code) {
         stop();
         onCode(code);
