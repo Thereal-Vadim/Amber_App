@@ -1184,9 +1184,9 @@ function LiveBoard() {
   </div>;
 }
 
-function SheetHeader({ title, done = true, closeButton = true }: { title: string; done?: boolean; closeButton?: boolean }) {
+function SheetHeader({ title, done = true, closeButton = true, onDone }: { title: string; done?: boolean; closeButton?: boolean; onDone?: () => void }) {
   const close = useEmbersStore((s) => s.closeSheet);
-  return <div className="relative flex h-[58px] items-center justify-center">{closeButton && <CircleButton onClick={close}><X size={20} /></CircleButton>}<h2 className="absolute inset-x-16 text-center text-body font-semibold">{title}</h2>{done && <div className="ml-auto"><CircleButton onClick={close} light><Check size={20} /></CircleButton></div>}</div>;
+  return <div className="relative flex h-[58px] items-center justify-center">{closeButton && <CircleButton onClick={close}><X size={20} /></CircleButton>}<h2 className="absolute inset-x-16 text-center text-body font-semibold">{title}</h2>{done && <div className="ml-auto"><CircleButton onClick={onDone ?? close} light><Check size={20} /></CircleButton></div>}</div>;
 }
 
 export function QrScanner({ onCode }: { onCode: (code: string) => void }) {
@@ -1266,7 +1266,7 @@ function JoinSheet() {
     const found = text.toUpperCase().match(/[A-Z0-9]{6}/);
     if (found) setCode(found[0]);
   };
-  return <div data-node-id="2:273"><SheetHeader title="Присоединиться" /><p className="ml-5 mt-2 text-caption text-white/50">КОД ПРИГЛАШЕНИЯ</p>
+  return <div data-node-id="2:273"><SheetHeader title="Присоединиться" onDone={() => join()} /><p className="ml-5 mt-2 text-caption text-white/50">КОД ПРИГЛАШЕНИЯ</p>
     <div className="relative mt-2">
       <input aria-label="Код приглашения" value={code} onChange={(e) => setCode(e.target.value)} className="absolute inset-0 z-10 opacity-0" />
       <div className="grid grid-cols-6 gap-2">{Array.from({ length: 6 }).map((_, i) => <div key={i} className={cn("grid h-[62px] place-items-center rounded-[14px] bg-[#2c2c2e] text-title font-semibold tabular", i === code.length && "border-2 border-[#ff6b00]")}>{code[i] ?? ""}</div>)}</div>
@@ -1276,7 +1276,7 @@ function JoinSheet() {
     {scanning && <div className="mt-3 overflow-hidden rounded-[20px]"><QrScanner onCode={onCode} /></div>}
     <p className="ml-5 mt-5 text-caption text-white/50">ПРЕДПРОСМОТР</p>
     <div className="mt-2 rounded-[20px] bg-[#2c2c2e] p-4"><div className="flex items-center gap-3"><span className="h-14 w-14 rounded-[14px] bg-gradient-to-b from-[#ff8a1f] via-[#d2321c] to-[#3b0b22]" /><div><b className="text-body">{previewTitle ?? "Код ещё не совпал"}</b><p className="text-caption text-white/50">{previewSub ?? "Введите код события"}</p></div></div><div className="my-4 h-px bg-white/15" /><b className="text-callout">Выберите свою роль</b><div className="mt-3 flex flex-wrap gap-2">{["Свет","Звук","Видео","Фото","Продюсер","Площадка","Техник"].map((item) => <button key={item} onClick={() => setRole(item)} className={cn("h-9 rounded-full px-3.5 text-callout", role === item ? "bg-[#ff6b00]" : "bg-white/10")}>{item}</button>)}</div></div>
-    <button onClick={() => join()} className="mt-[98px] h-[54px] w-full rounded-full bg-[#ff6b00] text-body font-semibold">Присоединиться</button>
+    <button onClick={() => join()} className="mt-5 h-[54px] w-full rounded-full bg-[#ff6b00] text-body font-semibold">Присоединиться</button>
   </div>;
 }
 
