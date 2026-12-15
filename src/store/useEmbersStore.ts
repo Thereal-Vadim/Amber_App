@@ -663,7 +663,7 @@ export const useEmbersStore = create<Store>((set, get) => ({
     }
     return withFocus(state, (item) => ({ ...item, shareLocation }));
   }),
-  setJoinCode: (code) => set({ joinCode: code.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6), joinError: "" }),
+  setJoinCode: (code) => set({ joinCode: code.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 6), joinError: "" }),
   setJoinRole: (joinRole) => set({ joinRole }),
   addOpenRole: (role) => set((state) => {
     const name = role.trim();
