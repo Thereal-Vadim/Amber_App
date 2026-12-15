@@ -154,6 +154,7 @@ export type EventRecord = {
   archivedAt: number | null;
   /** Past events stay on the board after the user returns them from the archive. */
   boardPinned?: boolean;
+  editingLock?: { uid: string; name: string; expiresAt: number } | null;
 };
 
 type AccountPrefs = {
